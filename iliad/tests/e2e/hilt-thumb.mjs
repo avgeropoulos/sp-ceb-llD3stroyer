@@ -373,8 +373,10 @@ try {
   await ev(() => { window.__game.ctx.settings.grip = 'window'; window.__game.ctx.applyControls(); });
   await step(2);
   const wcls = await ev(() => document.getElementById('controls').className);
-  const wStrip = await raises(30, yLow);
-  const wEdge = await raises(8, yLow);
+  // (the window grip's off-hand side of the glass is the move stick: the shield is the other side)
+  const wStrip = await raises(W - 30, yLow);
+  const wEdge = await raises(W - 8, yLow);
+  const wStick = await raises(30, yLow);
   await clearLogs();
   await touch('touchStart', [{ x: swap.x, y: swap.y }]);
   const wSwapDown = (await acts('switchWeapon')).length;
@@ -386,8 +388,8 @@ try {
   await ev(() => window.__run(false));
   const wSw = (await acts('switchTarget')).length;
   check('window grip: no ctl-hilt, only the 12 px edge strip, the swap fires on press, a thumb swipe switches nothing',
-    /\bctl-motion\b/.test(wcls) && !/\bctl-hilt\b/.test(wcls) && wStrip && !wEdge && wSwapDown === 1 && wSw === 0,
-    `${wcls}; 30 px ${wStrip}, 8 px ${wEdge}, swap on press ${wSwapDown}, switches ${wSw}`);
+    /\bctl-motion\b/.test(wcls) && !/\bctl-hilt\b/.test(wcls) && wStrip && !wEdge && !wStick && wSwapDown === 1 && wSw === 0,
+    `${wcls}; 30 px ${wStrip}, 8 px ${wEdge}, stick side ${wStick}, swap on press ${wSwapDown}, switches ${wSw}`);
 
   const errors = page.errors.concat(await ev(() => window.__game.errors));
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 1500));

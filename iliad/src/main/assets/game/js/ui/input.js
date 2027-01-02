@@ -1,6 +1,8 @@
 // ui/input.js: touch, keyboard and mouse → actions and continuous ctx.input (DESIGN.md §6).
 // Owns the #controls root (z 20). Three touch layouts: 'motion' (hold the glass = shield, small
-// corner buttons), 'touch' (stick, SHIELD/BASH, swipe/tap/drag zone, THROW) and 'buttons' (a fixed
+// corner buttons; in the window grip the off-hand thumb's side of the glass is a floating move
+// stick, as in the touch layout, and with Gyro look off a finger dragged on the shield side turns
+// the view), 'touch' (stick, SHIELD/BASH, swipe/tap/drag zone, THROW) and 'buttons' (a fixed
 // stick, SHIELD/BASH, a sword pad of eight cuts around STAB, target buttons and THROW, with the
 // lock-on camera), mirrored when settings.leftHanded. Keyboard and mouse work in both. In the hilt grip (docs-hilt-grip.md §D)
 // the motion layout gains `ctl-hilt`: reject strips shaped for a fist, and horizontal thumb
@@ -73,6 +75,9 @@ export const INPUT = Object.freeze({
   strokeLookbackMs: 50,   // …watching the phone from this long before its first sample…
   strokeCalm: 2.5,        // …and is dropped if it turned faster than this (rad/s, gestures.debug.m) or a gesture fired
   fingerSide: 0.35,       // the hilt tip: a shield pointer in this outer share of the width opposite the thumb is a finger
+  stickZone: 0.42,        // touch layout and motion (window grip): the stick's share of the width, on the off hand's side
+  walkTipDelayS: 3,       // motion: the first-fight tip shows this long into a battle…
+  walkTipS: 14,           // …for this long
 });
 
 /** The touch layout's first-battles tip, until the player has turned the view by a drag (iliad.tips). */
@@ -80,6 +85,10 @@ export const TURN_TIP = 'Drag slowly on the %s side of the screen to turn. A fas
 export const TIPS_KEY = 'iliad.tips';
 export const MOTION_TIP = 'Your shield is up while you swing. Rest your thumb on the frame, and press the glass to raise the shield.';
 export const HILT_TIP = 'Your shield is up while you swing. Rest your thumb on the edge of the phone, and press the glass to block.';
+/** The motion layout's first-fight tips (iliad.tips `motion`, `hiltWalk`), shown once. %s: the off hand, then the sword hand. */
+export const WALK_TIP = 'Turn your body to look around. Your %s thumb on the glass is a stick: push it to walk. To play by touch instead: Pause, Settings, Controls.';
+export const WALK_TIP_DRAG = 'Gyro look is off: drag a finger on the %t side of the glass to turn. Your %s thumb on the glass is a stick: push it to walk.';
+export const HILT_WALK_TIP = 'The hilt grip cannot walk yet, and the chapters ask you to. Choose the Window grip or Touch: Pause, Settings, Controls.';
 export const HILT_TIP_FINGER = 'A finger is touching the glass at the edge. Keep your fingers on the back of the phone.';
 
 /** Fixed-capacity pointer trail (oldest first). */
@@ -207,6 +216,31 @@ export function inHiltStrip(x, y, vw, vh, left, fingerStrip = INPUT.hiltFingerSt
   return (left ? vw - x : x) < (y > vh * P.hiltFingerFrom ? fingerStrip : P.hiltFingerTop);
 }
 
+/** Is x on the stick's side of the glass (the off hand's: left, or right when `left`-handed)? */
+export function inStickSide(x, vw, left, P = INPUT) {
+  return left ? x > vw * (1 - P.stickZone) : x < vw * P.stickZone;
+}
+
+/**
+ * What a touch-down at (x, y) means in the motion layout. PURE.
+ *  'rest':   on an edge (the window grip's edgeStrip, the hilt grip's fist-shaped strips) or a
+ *            palm-sized contact: ignored;
+ *  'stick':  window grip only, on the off hand's side while no pointer drives the stick yet: the
+ *            floating move stick (never the shield, so a resting stick thumb raises nothing);
+ *  'shield': everywhere else: holding the glass raises the shield.
+ * @param {object} o { vw, vh, left, hilt, radius (contact, px), stickFree, fingerStrip }
+ * @returns {'rest'|'stick'|'shield'}
+ */
+export function motionTouchKind(x, y, o, P = INPUT) {
+  const edge = P.edgeStrip;
+  const onEdge = o.hilt
+    ? inHiltStrip(x, y, o.vw, o.vh, o.left, o.fingerStrip === undefined ? P.hiltFingerStrip : o.fingerStrip, P)
+    : x < edge || y < edge || x > o.vw - edge || y > o.vh - edge;
+  if (onEdge || (o.radius || 0) > P.maxContactRadius) return 'rest';
+  if (!o.hilt && o.stickFree !== false && inStickSide(x, o.vw, o.left, P)) return 'stick';
+  return 'shield';
+}
+
 /** Radial dead zone with rescale: stick offset (px) → [x, y] in −1..1 (y up = forward). */
 export function stickVector(dx, dy, radius = INPUT.stickRadius, dead = INPUT.stickDead, out = [0, 0]) {
   const len = Math.hypot(dx, dy) / radius;
@@ -325,6 +359,17 @@ export function createInput(ctx) {
     if (tipText.startsWith('Drag slowly')) tipUntil = Math.min(tipUntil, now() + 1);
   };
   tipTextEl.textContent = MOTION_TIP;
+  // The motion layout's first-fight tip (walking, turning, the way to Touch): once per grip.
+  let walkTipAt = -1;
+  const showTip = (label, text, secs) => {
+    if (text !== tipText) {
+      tipText = text;
+      tipTextEl.textContent = text;
+    }
+    tipLabelEl.textContent = label;
+    tipUntil = now() + secs;
+    tipEl.classList.add('is-shown', 'is-low'); // below the objective's line, which it must not cover
+  };
 
   // ---- state ----
   let active = false;
@@ -626,7 +671,17 @@ export function createInput(ctx) {
   }
 
   function inStickZone(x) {
-    return mirrored ? x > vw * 0.58 : x < vw * 0.42;
+    return inStickSide(x, vw, mirrored);
+  }
+
+  /** A touch becomes the floating stick: the ring re-centres under the thumb, kept on screen. */
+  function grabStick(t, x, y) {
+    t.kind = 'stick';
+    stickPtr = t;
+    const m = INPUT.stickRadius + 14;
+    t.x0 = clamp(x, m, vw - m);
+    t.y0 = clamp(y, m, vh - m);
+    moveStick(t, x, y);
   }
 
   function onSurfaceDown(e) {
@@ -664,12 +719,15 @@ export function createInput(ctx) {
     }
     if (layout === 'motion') {
       const r = Math.max(e.width || 0, e.height || 0) / 2;
-      const edge = INPUT.edgeStrip;
-      const onEdge = hilt
-        ? inHiltStrip(x, y, vw, vh, mirrored, fingerStrip())
-        : x < edge || y < edge || x > vw - edge || y > vh - edge;
-      if (onEdge || r > INPUT.maxContactRadius) {
+      const kind = motionTouchKind(x, y, { vw, vh, left: mirrored, hilt, radius: r, stickFree: stickPtr === null, fingerStrip: hilt ? fingerStrip() : 0 });
+      if (kind === 'rest') {
         t.kind = 'rest';
+        return;
+      }
+      // Window grip: the off hand's thumb walks. It is never a shield pointer, so a thumb resting
+      // on the stick raises no shield and never counts toward the resting-thumb tip.
+      if (kind === 'stick') {
+        grabStick(t, x, y);
         return;
       }
       t.kind = 'shield';
@@ -686,13 +744,7 @@ export function createInput(ctx) {
       return;
     }
     if (inStickZone(x) && stickPtr === null) {
-      t.kind = 'stick';
-      stickPtr = t;
-      // Floating stick: the ring re-centres under the thumb, kept on screen.
-      const m = INPUT.stickRadius + 14;
-      t.x0 = clamp(x, m, vw - m);
-      t.y0 = clamp(y, m, vh - m);
-      moveStick(t, x, y);
+      grabStick(t, x, y);
       return;
     }
     t.kind = 'swipe';
@@ -721,6 +773,26 @@ export function createInput(ctx) {
   function addDrag(dx, dy) {
     input.dragYaw -= dx * INPUT.dragLookPerPx;
     input.dragPitch -= dy * INPUT.dragLookPerPx;
+  }
+
+  /**
+   * Motion, window grip, Gyro look off: a shield pointer dragged on the glass turns the view (the
+   * shield stays up: holding the glass still means the shield). Past dragStartPx the travel so far
+   * is applied at once; movement while the phone itself is turning fast (a swing slides the thumb)
+   * is not a drag and is dropped.
+   */
+  function turnSample(t, x, y) {
+    const px = t.x, py = t.y;
+    t.x = x;
+    t.y = y;
+    t.travel = Math.max(t.travel, Math.hypot(x - t.x0, y - t.y0));
+    const d = ctx.gestures && ctx.gestures.debug;
+    const calm = !(d && d.m > INPUT.strokeCalm);
+    if (t.state !== 'turn') {
+      if (t.travel < INPUT.dragStartPx || !calm) return;
+      t.state = 'turn';
+      addDrag(x - t.x0, y - t.y0);
+    } else if (calm) addDrag(x - px, y - py);
   }
 
   function addLook(dx, dy, perPx) {
@@ -889,6 +961,8 @@ export function createInput(ctx) {
       } else {
         strokeSample(t, e.timeStamp, e.clientX, e.clientY);
       }
+    } else if (t.kind === 'shield' && layout === 'motion' && !settings.gyroLook) {
+      turnSample(t, e.clientX, e.clientY);
     }
   }
 
@@ -1238,6 +1312,7 @@ export function createInput(ctx) {
     if (mode === 'battle' && prev !== 'paused') {
       tipShown = false;
       turnTipAt = lookLearned ? -1 : now() + 6;
+      walkTipAt = now() + INPUT.walkTipDelayS;
     }
   });
   ctx.events.on('gesture', (g) => {
@@ -1354,7 +1429,7 @@ export function createInput(ctx) {
 
       // The resting-thumb tip (motion layout, once per battle). In the hilt grip it names the
       // cause from where the longest-held shield pointer is: a finger at the edge, or the thumb.
-      if (layout === 'motion' && !tipShown && holdStart >= 0 && now() - holdStart > INPUT.tipHoldS && holdSlashes >= INPUT.tipSlashes) {
+      if (layout === 'motion' && !tipShown && tipUntil === 0 && holdStart >= 0 && now() - holdStart > INPUT.tipHoldS && holdSlashes >= INPUT.tipSlashes) {
         tipShown = true;
         tipUntil = now() + 8;
         let text = MOTION_TIP;
@@ -1369,7 +1444,22 @@ export function createInput(ctx) {
           tipTextEl.textContent = text;
         }
         tipLabelEl.textContent = 'Shield tip';
+        tipEl.classList.remove('is-low');
         tipEl.classList.add('is-shown');
+      }
+      // The first motion fight (iliad.tips): how to look, how to walk, the way to Touch. It waits
+      // for a story card or a cutscene to clear, and is shown once per grip.
+      if (walkTipAt >= 0 && now() > walkTipAt && tipUntil === 0 && !cine && !root.classList.contains('is-carded')) {
+        walkTipAt = -1;
+        const key = hilt ? 'hiltWalk' : 'motion';
+        if (layout === 'motion' && ctx.mode === 'battle' && tips[key] !== true) {
+          const off = mirrored ? 'right' : 'left';
+          const sword = mirrored ? 'left' : 'right';
+          const text = hilt ? HILT_WALK_TIP : (settings.gyroLook ? WALK_TIP : WALK_TIP_DRAG).replace('%s', off).replace('%t', sword);
+          showTip(hilt ? 'Hilt grip' : 'Motion', text, INPUT.walkTipS);
+          tips[key] = true;
+          if (store) store.save(TIPS_KEY, tips);
+        }
       }
       if (turnTipAt >= 0 && now() > turnTipAt && tipUntil === 0) {
         turnTipAt = -1;
@@ -1378,6 +1468,7 @@ export function createInput(ctx) {
           tipTextEl.textContent = tipText;
           tipLabelEl.textContent = 'Turning';
           tipUntil = now() + 10;
+          tipEl.classList.remove('is-low');
           tipEl.classList.add('is-shown');
         }
       }
