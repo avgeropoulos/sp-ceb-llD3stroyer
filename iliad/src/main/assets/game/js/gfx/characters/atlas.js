@@ -15,7 +15,7 @@ import { LOOK } from '../look.js';
 /** Non-metal tiles, 4 columns × 8 rows. */
 export const CLOTH_TILES = [
   'skinG', 'skinG2', 'skinP', 'skinP2',
-  'faceG', 'faceP', 'faceS', 'hair',
+  'faceG', 'faceA', 'faceS', 'hair', // faceA: Achilles, young and fierce (the slot of the Persians' face, which no one here wears)
   'linen', 'crimson', 'leather', 'leatherDark',
   'wood', 'woodDark', 'wicker', 'felt',
   'robeA', 'robeB', 'robeC', 'leopard', // leopard: the skin Paris wears (Il. 3.17)
@@ -24,16 +24,17 @@ export const CLOTH_TILES = [
   'straw', 'dogskin', 'wool', 'horsehair',
   // the Odyssey: the Cyclops' one-eyed face, a giant's weathered skin, a fleece, the grey of the dead
   'faceC', 'skinC', 'fleece', 'ash',
-  // faces: a beardless youth, a woman, an old man, the blind seer; a woman's skin, white hair
-  'faceY', 'faceF', 'faceO', 'faceT',
+  // faces: a beardless youth, a woman, an old man, a weathered man of middle years (Odysseus);
+  // a woman's skin, white hair
+  'faceY', 'faceF', 'faceO', 'faceW',
   'skinF', 'hairWhite', 'linenPlain', 'linenPurple',
   // a faded red wool cloak, Laertes' patched tunic, the boar's-tusk helmet, Circe's silvery robe
   'woolRed', 'patched', 'boarTusk', 'peplosW',
   // Athena's peplos and aegis, a garland of flowers, a beggar's rags
   'peplosA', 'aegis', 'flowers', 'rags',
   // the Iliad, Late Bronze Age: dappled ox-hide shields (white and black, red and white), a
-  // Mycenaean kilt with woven borders, the plain tanned hide of a leather cap or corslet
-  'oxhide', 'oxhideRed', 'mycKilt', 'hideTan',
+  // Mycenaean kilt with woven borders, the fair hair of Achilles (Il. 1.197)
+  'oxhide', 'oxhideRed', 'mycKilt', 'hairFair',
 ];
 /** Metal tiles, 4 × 4. */
 export const METAL_TILES = [
@@ -480,6 +481,61 @@ function paintHair(g, P, base, seed) {
 }
 
 /**
+ * Hair as locks: strands running down the tile (the way every hair part maps it: caps, beards and
+ * the locks on the back all run v along the fall), gathered into wavy locks with a dark parting
+ * between them and a lit band across, so a head of hair shows its fall from across a field.
+ */
+function paintLocks(g, P, base, seed) {
+  noiseFill(g.canvas, base, [14, 11, 8], 6, 3, seed, true);
+  const r = rng(seed);
+  const light = ((base >> 16) & 255) > 150;
+  g.save();
+  // the locks: a dark gap down each side, wavering; they tile across u
+  const locks = 9;
+  for (let i = 0; i < locks; i++) {
+    const x0 = ((i + 0.5) / locks) * P, amp = P * (0.012 + r() * 0.012), ph = r() * 6.28, w = P / locks;
+    for (const [dx, col, lw] of [[-0.5, light ? 'rgba(70,60,48,0.42)' : 'rgba(0,0,0,0.55)', 0.22], [0.0, light ? 'rgba(255,255,250,0.2)' : 'rgba(255,214,160,0.13)', 0.42]]) {
+      g.strokeStyle = col;
+      g.lineWidth = w * lw;
+      g.beginPath();
+      for (let k = 0; k <= 16; k++) {
+        const y = (k / 16) * P, x = x0 + dx * w + Math.sin((k / 16) * 6.28 * 2 + ph) * amp;
+        if (k) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      }
+      g.stroke();
+    }
+  }
+  // strands: fine dark and lit hairs along the fall (two waves each: the tile repeats in v)
+  const n = Math.round(P * 1.6);
+  for (let i = 0; i < n; i++) {
+    const x0 = r() * P, ph = r() * 6.28, amp = P * (0.006 + r() * 0.014), y0 = r() * P, len = P * (0.25 + r() * 0.5);
+    const dark = r() < 0.55;
+    g.strokeStyle = dark ? (light ? `rgba(84,72,58,${0.16 + r() * 0.2})` : `rgba(0,0,0,${0.22 + r() * 0.26})`) : light ? `rgba(255,255,255,${0.12 + r() * 0.16})` : `rgba(255,206,150,${0.07 + r() * 0.12})`;
+    g.lineWidth = Math.max(1, P / 250) * (0.7 + r() * 0.8);
+    for (const oy of [0, -P]) {
+      g.beginPath();
+      for (let k = 0; k <= 6; k++) {
+        const y = y0 + oy + (k / 6) * len, x = x0 + Math.sin((y / P) * 6.28 * 2 + ph) * amp;
+        if (k) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      }
+      g.stroke();
+    }
+  }
+  // the sheen: one soft lit band across the fall
+  const gr = g.createLinearGradient(0, 0, 0, P);
+  const hi = light ? '255,255,255' : '255,214,160';
+  gr.addColorStop(0, `rgba(${hi},0)`);
+  gr.addColorStop(0.3, `rgba(${hi},${light ? 0.12 : 0.1})`);
+  gr.addColorStop(0.45, `rgba(${hi},0)`);
+  gr.addColorStop(1, `rgba(${hi},0)`);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, P, P);
+  g.restore();
+}
+
+/**
  * The Cyclops' single eye (Odyssey 9.383: "the eye in the middle of his forehead"): one great
  * almond eye where the bridge of the nose would be, a deep socket round it and one heavy brow.
  */
@@ -510,7 +566,7 @@ function paintCyclopsEye(g, P, X, Y, PY, blob, path, r, hair, rgba) {
   g.beginPath();
   g.ellipse(X(0), Y(y + 0.0008), irx * 0.42, iry * 0.42, 0, 0, TAU);
   g.fill();
-  g.fillStyle = 'rgba(255,250,240,0.75)';
+  g.fillStyle = 'rgba(255,250,240,0.55)';
   g.beginPath();
   g.arc(X(0) - irx * 0.3, Y(y + 0.004), Math.max(0.8, iry * 0.22), 0, TAU);
   g.fill();
@@ -544,21 +600,40 @@ function paintCyclopsEye(g, P, X, Y, PY, blob, path, r, hair, rgba) {
  * Painted face over a skin tile, in the head's mapping (u = faceU(θ), v = faceV(y)): form
  * shading, almond eyes with lids, bushy brows, nose and mouth, hairline, beard and moustache.
  */
+/**
+ * What each face tile is: hair colour (scalp, brows, painted beard), and the marks of age and
+ * temper. At a fighting distance a head is twenty pixels tall, so a face is built from masses that
+ * survive that: a dark brow over a shaded socket, an eye that is mostly iris, the shadow beside
+ * and under the nose, a mouth, a beard with a lit chin. Fine lines are for the close view only.
+ */
+const FACE_LOOKS = {
+  faceG: { hair: [52, 35, 22] },
+  // Achilles: young, beardless, fair (Il. 1.197), the brows drawn down
+  faceA: { hair: [138, 100, 54], brow: [88, 58, 30], beardless: true, fierce: 1, jaw: 1 },
+  faceS: { hair: [58, 42, 28], persian: true },
+  faceH: { hair: [44, 30, 20], helmet: true },
+  faceC: { hair: [40, 28, 18], cyclops: true },
+  faceY: { hair: [52, 35, 22], beardless: true, young: true },
+  faceF: { hair: [30, 19, 12], beardless: true, female: true },
+  faceO: { hair: [186, 180, 170], old: 1 },
+  // Odysseus: a man of middle years, weathered, grey coming into a dark beard
+  faceW: { hair: [64, 42, 27], old: 0.55, grey: 0.3 },
+};
+
 function paintFace(g, P, kind) {
   const TAU = Math.PI * 2;
+  const L = FACE_LOOKS[kind] || FACE_LOOKS.faceG;
   const X = (t) => faceU(t) * P;
   const Y = (y) => (1 - faceV(y)) * P;
   const PY = P / (FACE.yTop - FACE.yBot);
-  const helmet = kind === 'faceH';
-  const cyclops = kind === 'faceC';
-  const persian = kind === 'faceP' || kind === 'faceS';
-  // the Odyssey's faces: a beardless youth, a woman, an old man, the blind seer
-  const young = kind === 'faceY', female = kind === 'faceF', blind = kind === 'faceT';
-  const old = kind === 'faceO' || blind;
-  const beardless = young || female;
-  const hair = old ? (blind ? [206, 204, 198] : [186, 180, 170]) : female ? [30, 19, 12] : cyclops ? [40, 28, 18] : kind === 'faceS' ? [58, 42, 28] : persian ? [24, 17, 12] : [44, 30, 20];
+  const helmet = !!L.helmet, cyclops = !!L.cyclops, persian = !!L.persian;
+  const young = !!L.young, female = !!L.female;
+  const old = L.old || 0;
+  const beardless = !!L.beardless;
+  const hair = L.hair;
+  const browC = L.brow || (old >= 1 ? [150, 144, 134] : hair);
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-  const r = rng(kind.length * 977 + 3);
+  const r = rng(kind.length * 977 + kind.charCodeAt(4) * 31 + 3);
   const path = (pts, close) => {
     g.beginPath();
     pts.forEach(([t, y], i) => (i ? g.lineTo(X(t), Y(y)) : g.moveTo(X(t), Y(y))));
@@ -579,71 +654,77 @@ function paintFace(g, P, kind) {
   };
   if (helmet) tint(g, P, 'rgb(84,68,60)');
   g.save();
-  // form: lit forehead, cheekbones and nose bridge; shaded sockets, temples and cheek hollows
+  // form: lit forehead, cheekbones and nose bridge; shaded sockets, temples, cheek hollows and jaw
   blob(0, 0.09, 0.55, 0.035, [255, 226, 196], 0.13);
-  blob(0, 0.022, 0.09, 0.022, [255, 226, 196], 0.12);
+  blob(0, 0.026, 0.07, 0.03, [255, 230, 202], 0.2);
   for (const s of cyclops ? [] : [-1, 1]) {
-    blob(s * 0.36, 0.046, 0.27, 0.024, [62, 28, 20], 0.62);
-    blob(s * 0.5, 0.008, 0.22, 0.016, [255, 218, 188], 0.12);
-    blob(s * 0.85, 0.02, 0.4, 0.06, [92, 46, 32], 0.28);
-    blob(s * 0.6, -0.03, 0.24, 0.03, [86, 42, 28], 0.3);
+    blob(s * 0.36, 0.048, 0.3, 0.026, [52, 24, 18], 0.7);
+    blob(s * 0.52, 0.006, 0.22, 0.016, [255, 218, 188], 0.16);
+    blob(s * 0.95, 0.015, 0.45, 0.07, [84, 42, 30], 0.36);
+    blob(s * 0.62, -0.032, 0.26, 0.032, [80, 38, 26], 0.36 + 0.12 * (L.jaw || 0));
+    // the blood in the cheek
+    if (!helmet && !female) blob(s * 0.5, -0.008, 0.2, 0.018, [196, 84, 62], 0.13);
   }
+  if (!helmet && !cyclops) blob(0, 0.0, 0.09, 0.012, [196, 84, 62], 0.1);
   if (female) for (const s of [-1, 1]) blob(s * 0.55, -0.006, 0.2, 0.02, [205, 96, 84], 0.2);
   if (old) {
     // age: a furrowed brow, crow's feet, the folds from nose to mouth, sunken cheeks
-    g.strokeStyle = 'rgba(70,34,22,0.32)';
+    g.strokeStyle = `rgba(70,34,22,${0.34 * Math.min(1, old + 0.25)})`;
     g.lineWidth = Math.max(1, 0.0016 * PY);
-    for (const y of [0.078, 0.088, 0.098]) path([[-0.4, y - 0.002], [-0.15, y + 0.001], [0, y], [0.15, y + 0.001], [0.4, y - 0.002]]), g.stroke();
+    for (const y of old >= 1 ? [0.078, 0.088, 0.098] : [0.08, 0.092]) path([[-0.4, y - 0.002], [-0.15, y + 0.001], [0, y], [0.15, y + 0.001], [0.4, y - 0.002]]), g.stroke();
     for (const s of [-1, 1]) {
-      for (const k of [-1, 0, 1]) path([[s * 0.52, FACE.eyeY + k * 0.002], [s * 0.64, FACE.eyeY + k * 0.008]]), g.stroke();
+      for (const k of [-1, 0, 1]) path([[s * 0.56, FACE.eyeY + k * 0.002], [s * 0.68, FACE.eyeY + k * 0.008]]), g.stroke();
       path([[s * 0.2, 0.0], [s * 0.3, -0.022], [s * 0.3, -0.045]]);
       g.stroke();
-      blob(s * 0.62, -0.03, 0.2, 0.026, [70, 34, 22], 0.22);
+      blob(s * 0.62, -0.03, 0.2, 0.026, [70, 34, 22], 0.22 * old);
     }
   }
   if (cyclops) paintCyclopsEye(g, P, X, Y, PY, blob, path, r, hair, rgba);
-  // eyes: almond whites, brown irises under the upper lid, dark lid line, crease, lower lid
+  // eyes: more iris than white (a white eye at twenty pixels is a doll's), a heavy upper lid
   for (const s of cyclops ? [] : [-1, 1]) {
     const y = FACE.eyeY;
-    const inner = s * 0.2, outer = s * 0.5;
+    const inner = s * 0.19, outer = s * 0.53;
     const top = [], bot = [];
     for (let i = 0; i <= 10; i++) {
       const f = i / 10, t = inner + (outer - inner) * f, sh = Math.sin(f * Math.PI);
-      top.push([t, y + 0.0058 * Math.pow(sh, 0.7) - 0.0012 * f]);
-      bot.push([t, y - 0.0038 * Math.pow(sh, 0.9) - 0.0008 * f]);
+      top.push([t, y + (0.0064 - 0.0014 * (L.fierce || 0)) * Math.pow(sh, 0.7) - 0.0012 * f]);
+      bot.push([t, y - 0.0042 * Math.pow(sh, 0.9) - 0.0008 * f]);
     }
     const outline = top.concat(bot.slice().reverse());
     path(outline, true);
-    g.fillStyle = helmet ? '#6e655b' : '#cbbca6';
+    g.fillStyle = helmet ? '#6e655b' : '#a39079';
     g.fill();
     g.save();
     path(outline, true);
     g.clip();
-    const ic = s * 0.335;
-    const irx = Math.abs(X(ic + 0.07) - X(ic)), iry = 0.0062 * PY;
-    g.fillStyle = blind ? '#b9b6ae' : helmet ? '#21140c' : '#3b2415';
+    // the ball turns away into shade at both corners
+    blob(inner, y, 0.1, 0.01, [60, 30, 22], 0.55);
+    blob(outer, y, 0.12, 0.01, [60, 30, 22], 0.5);
+    const ic = s * 0.35;
+    const irx = Math.abs(X(ic + 0.082) - X(ic)), iry = 0.0074 * PY;
+    g.fillStyle = L.blind ? '#b9b6ae' : helmet ? '#21140c' : kind === 'faceA' ? '#3a3220' : '#2c190d';
     g.beginPath();
-    g.ellipse(X(ic), Y(y + 0.0006), irx, iry, 0, 0, TAU);
+    g.ellipse(X(ic), Y(y + 0.0008), irx, iry, 0, 0, TAU);
     g.fill();
-    g.fillStyle = blind ? 'rgba(150,150,146,0.8)' : '#0b0705';
+    g.fillStyle = '#070403';
     g.beginPath();
-    g.ellipse(X(ic), Y(y + 0.0006), irx * 0.45, iry * 0.45, 0, 0, TAU);
+    g.ellipse(X(ic), Y(y + 0.0008), irx * 0.5, iry * 0.5, 0, 0, TAU);
     g.fill();
     // the upper lid's shadow across the eyeball
     path(top);
-    g.strokeStyle = 'rgba(30,14,8,0.4)';
-    g.lineWidth = 0.006 * PY;
+    g.strokeStyle = 'rgba(30,14,8,0.5)';
+    g.lineWidth = 0.007 * PY;
     g.stroke();
     g.restore();
     if (!helmet) {
-      g.fillStyle = 'rgba(255,250,240,0.7)';
+      g.fillStyle = 'rgba(255,250,240,0.55)';
       g.beginPath();
-      g.arc(X(ic) - s * irx * 0.3, Y(y + 0.002), Math.max(0.8, iry * 0.25), 0, TAU);
+      g.arc(X(ic) - s * irx * 0.32, Y(y + 0.0024), Math.max(0.8, iry * 0.2), 0, TAU);
       g.fill();
     }
     path(top);
-    g.strokeStyle = persian || female ? 'rgba(10,6,4,0.95)' : 'rgba(34,18,10,0.85)';
-    g.lineWidth = Math.max(1, (persian ? 0.0026 : female ? 0.0028 : 0.0024) * PY);
+    g.strokeStyle = persian || female ? 'rgba(10,6,4,0.95)' : 'rgba(24,12,7,0.92)';
+    g.lineWidth = Math.max(1, (persian ? 0.0036 : female ? 0.0034 : 0.0036) * PY);
     g.stroke();
     if (persian || female) {
       // kohl line out past the outer corner
@@ -653,41 +734,61 @@ function paintFace(g, P, kind) {
       g.stroke();
     }
     path(bot);
-    g.strokeStyle = 'rgba(70,34,22,0.45)';
-    g.lineWidth = Math.max(1, 0.0012 * PY);
-    g.stroke();
-    path(top.map(([t, yy]) => [t, yy + 0.006]));
-    g.strokeStyle = 'rgba(70,34,22,0.35)';
+    g.strokeStyle = 'rgba(60,28,18,0.55)';
     g.lineWidth = Math.max(1, 0.0016 * PY);
     g.stroke();
-    // brow: short hairs along an arch, thick at the inner end
-    for (let i = 0; i < 46; i++) {
-      const f = i / 45;
-      const t = s * (0.12 + 0.52 * f + (r() - 0.5) * 0.02);
-      const yb = 0.06 + (female ? 0.003 : 0) + 0.0095 * Math.pow(Math.sin(Math.min(1, f * 1.15) * Math.PI * 0.5 + f * 0.6), 0.8) - 0.006 * f;
-      const w = (1 - 0.55 * f) * (persian ? 1.25 : female ? 0.45 : old ? 1.3 : 1);
-      g.strokeStyle = rgba(hair, 0.65 + r() * 0.35);
-      g.lineWidth = Math.max(1, 0.0016 * PY * (0.8 + r() * 0.6));
-      g.beginPath();
-      g.moveTo(X(t), Y(yb - 0.0035 * w + (r() - 0.5) * 0.002));
-      g.lineTo(X(t + s * (0.035 + r() * 0.02)), Y(yb + 0.0035 * w + (r() - 0.5) * 0.002));
+    path(top.map(([t, yy]) => [t, yy + 0.0062]));
+    g.strokeStyle = 'rgba(70,34,22,0.4)';
+    g.lineWidth = Math.max(1, 0.002 * PY);
+    g.stroke();
+    // brow: a solid arch (the mass that reads from afar) under short hairs, thick at the inner
+    // end; a fierce one is drawn down over the nose
+    const fierce = L.fierce || 0;
+    const browW = persian ? 1.25 : female ? 0.5 : old >= 1 ? 1.3 : 1.1;
+    const browY = (f) => 0.061 + (female ? 0.003 : 0) + 0.0095 * Math.pow(Math.sin(Math.min(1, f * 1.15) * Math.PI * 0.5 + f * 0.6), 0.8) - 0.006 * f + fierce * (f - 0.45) * 0.009;
+    const arch = [];
+    for (let i = 0; i <= 12; i++) arch.push([s * (0.1 + 0.56 * (i / 12)), browY(i / 12)]);
+    g.lineCap = 'round';
+    for (let i = 0; i < 12; i++) {
+      path([arch[i], arch[i + 1]]);
+      g.strokeStyle = rgba(browC, 0.8);
+      g.lineWidth = Math.max(1, 0.0062 * PY * browW * (1 - 0.6 * (i / 12)));
       g.stroke();
     }
+    g.lineCap = 'butt';
+    for (let i = 0; i < 46; i++) {
+      const f = i / 45;
+      const t = s * (0.1 + 0.56 * f + (r() - 0.5) * 0.02);
+      const yb = browY(f);
+      const w = (1 - 0.55 * f) * browW;
+      g.strokeStyle = rgba(browC.map((v) => v * 0.7), 0.5 + r() * 0.4);
+      g.lineWidth = Math.max(1, 0.0014 * PY * (0.8 + r() * 0.6));
+      g.beginPath();
+      g.moveTo(X(t), Y(yb - 0.0036 * w + (r() - 0.5) * 0.002));
+      g.lineTo(X(t + s * (0.035 + r() * 0.02)), Y(yb + 0.0036 * w + (r() - 0.5) * 0.002));
+      g.stroke();
+    }
+    if (fierce) blob(s * 0.1, 0.058, 0.1, 0.012, [52, 24, 18], 0.45); // the knot between the brows
   }
-  // nose: nostril shadows, wings, a lit tip
+  // nose: the shade down each side of the bridge, nostril shadows, wings, a lit tip
   for (const s of [-1, 1]) {
-    blob(s * 0.16, -0.005, 0.06, 0.006, [60, 26, 18], 0.55);
-    blob(s * 0.22, 0.004, 0.07, 0.012, [90, 44, 30], 0.25);
-    path([[s * 0.21, -0.002], [s * 0.27, -0.022], [s * 0.28, -0.038]]);
-    g.strokeStyle = 'rgba(84,40,26,0.34)';
-    g.lineWidth = 0.004 * PY;
-    g.stroke();
+    // the nose's own side planes (the nose part maps |t| < 0.19) and the cheek beside it
+    path([[s * 0.03, 0.052], [s * 0.13, 0.05], [s * 0.2, -0.002], [s * 0.1, -0.006], [s * 0.035, 0.002]], true);
+    g.fillStyle = 'rgba(120,58,38,0.3)';
+    g.fill();
+    blob(s * 0.15, 0.002, 0.07, 0.012, [96, 46, 30], 0.3);
+    blob(s * 0.24, 0.012, 0.09, 0.02, [84, 40, 26], 0.24);
+    blob(s * 0.13, -0.007, 0.07, 0.006, [46, 18, 13], 0.8);
+    // the fold from the wing of the nose toward the corner of the mouth: soft, deeper with age
+    blob(s * 0.3, -0.02, 0.07, 0.016, [84, 40, 26], 0.16 + 0.2 * old);
   }
-  blob(0, 0.006, 0.05, 0.008, [255, 228, 200], 0.2);
+  // under the tip
+  blob(0, -0.008, 0.16, 0.005, [60, 26, 18], 0.45);
+  blob(0, 0.008, 0.045, 0.01, [255, 232, 206], 0.3);
   // the shadow the nose throws on the upper lip
-  blob(0, -0.016, 0.2, 0.009, [70, 32, 22], 0.3);
+  blob(0, -0.016, 0.22, 0.01, [62, 28, 20], 0.42);
   // mouth: upper lip in shade, fuller lower lip with a highlight
-  const my = FACE.mouthY, mw = 0.24;
+  const my = FACE.mouthY, mw = 0.25;
   const lip = (y0, h, col) => {
     const pts = [];
     for (let i = 0; i <= 10; i++) {
@@ -698,13 +799,15 @@ function paintFace(g, P, kind) {
     g.fillStyle = col;
     g.fill();
   };
-  lip(my, female ? 0.0062 : 0.0058, female ? 'rgba(150,48,46,0.92)' : 'rgba(112,52,40,0.85)');
-  lip(my, female ? -0.0085 : -0.0075, female ? 'rgba(176,62,58,0.92)' : 'rgba(146,72,58,0.8)');
+  lip(my, female ? 0.0062 : 0.0058, female ? 'rgba(150,48,46,0.92)' : 'rgba(108,48,38,0.9)');
+  lip(my, female ? -0.0085 : -0.0078, female ? 'rgba(176,62,58,0.92)' : 'rgba(150,70,56,0.85)');
   blob(0, my - 0.004, 0.08, 0.0025, [255, 220, 200], 0.22);
-  path([[-mw, my], [-mw * 0.5, my + 0.0008], [0, my - 0.0005], [mw * 0.5, my + 0.0008], [mw, my]]);
-  g.strokeStyle = 'rgba(40,16,10,0.85)';
-  g.lineWidth = Math.max(1, 0.0014 * PY);
+  path([[-mw, my], [-mw * 0.5, my + 0.0008 - 0.0012 * (L.fierce || 0)], [0, my - 0.0005], [mw * 0.5, my + 0.0008 - 0.0012 * (L.fierce || 0)], [mw, my - 0.0016 * (L.fierce || 0)]]);
+  g.strokeStyle = 'rgba(34,14,9,0.9)';
+  g.lineWidth = Math.max(1, 0.002 * PY);
   g.stroke();
+  // the shade under the lower lip, above the chin
+  blob(0, my - 0.016, 0.16, 0.006, [70, 32, 22], 0.3);
   // hair: scalp above a soft hairline, temples, sideburns
   const hl = female
     // a woman's hair: parted in the middle, swept down over the temples and the ears
@@ -719,6 +822,14 @@ function paintFace(g, P, kind) {
   g.strokeStyle = rgba(hair, 0.35);
   g.lineWidth = 0.008 * PY;
   g.stroke();
+  // strands on the scalp, falling back from the hairline
+  for (let i = 0; i < 70; i++) {
+    const t = (r() - 0.5) * 2.8, y0 = 0.112 + r() * 0.05;
+    g.strokeStyle = r() < 0.5 ? 'rgba(0,0,0,0.16)' : rgba(hair.map((v) => Math.min(255, v * 1.3 + 20)), 0.2);
+    g.lineWidth = Math.max(1, 0.0014 * PY);
+    path([[t, y0], [t + (r() - 0.5) * 0.06, y0 + 0.02 + r() * 0.02]]);
+    g.stroke();
+  }
   if (female) {
     // the parting
     path([[0, 0.112], [0, 0.2]]);
@@ -728,6 +839,12 @@ function paintFace(g, P, kind) {
   }
   if (beardless) {
     if (young) blob(0, -0.05, 0.3, 0.03, [70, 44, 30], 0.12);
+    if (L.jaw) {
+      // a shaven jaw: the blue of the beard under the skin, and a hard chin
+      for (const s of [-1, 1]) blob(s * 0.5, -0.05, 0.5, 0.028, [60, 44, 40], 0.22);
+      blob(0, -0.06, 0.16, 0.012, [255, 226, 200], 0.14);
+      blob(0, -0.078, 1.0, 0.014, [40, 18, 12], 0.4);
+    }
     g.restore();
     return;
   }
@@ -742,31 +859,39 @@ function paintFace(g, P, kind) {
   path(beard, true);
   g.fillStyle = rgba(hair, persian ? 1 : 0.95);
   g.fill();
+  // the beard's upper edge at |t| (the right half of the outline above)
+  const edge = (a) => {
+    for (let i = 7; i < 14; i++) if (a <= beard[i + 1][0]) return beard[i][1] + ((beard[i + 1][1] - beard[i][1]) * (a - beard[i][0])) / (beard[i + 1][0] - beard[i][0]);
+    return 0.03;
+  };
+  const grey = L.grey || 0;
+  const lit = old >= 1 ? [255, 255, 255] : [255, 210, 160];
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 26; i++) {
-      const f = i / 25;
-      const t0 = s * (0.03 + 0.26 * f);
-      g.strokeStyle = rgba(hair, 0.7 + r() * 0.3);
-      g.lineWidth = Math.max(1, 0.0016 * PY);
+    for (let i = 0; i < 30; i++) {
+      const f = i / 29;
+      const t0 = s * (0.03 + 0.27 * f);
+      g.strokeStyle = r() < grey * 0.6 ? 'rgba(150,140,128,0.7)' : rgba(hair, 0.75 + r() * 0.25);
+      g.lineWidth = Math.max(1, 0.002 * PY);
       g.beginPath();
-      g.moveTo(X(t0), Y(my + 0.012 - 0.002 * f));
-      g.quadraticCurveTo(X(t0 + s * 0.05), Y(my + 0.006), X(t0 + s * (0.08 + 0.04 * f)), Y(my - 0.004 - 0.012 * f));
+      g.moveTo(X(t0), Y(my + 0.013 - 0.002 * f));
+      g.quadraticCurveTo(X(t0 + s * 0.05), Y(my + 0.006), X(t0 + s * (0.08 + 0.04 * f)), Y(my - 0.004 - 0.013 * f));
       g.stroke();
     }
   }
   // the beard's own form: lit on the chin, dark under the jaw
-  blob(0, -0.055, 0.3, 0.02, [255, 210, 160], 0.1);
+  blob(0, -0.055, 0.34, 0.022, lit, old >= 1 ? 0.16 : 0.14);
   blob(0, -0.078, 1.2, 0.02, [0, 0, 0], 0.32);
   // the lower lip shows through the beard; the chin tuft below it
-  lip(my - 0.0005, -0.007, 'rgba(140,68,54,0.9)');
-  for (let i = 0; i < 260; i++) {
-    const t = (r() - 0.5) * 3.0, y = -0.02 - r() * 0.07;
+  lip(my - 0.0005, -0.0078, 'rgba(146,68,54,0.92)');
+  // hairs: short strokes growing down and out from the cheeks, dark and lit (and grey, with age)
+  for (let i = 0; i < 380; i++) {
+    const t = (r() - 0.5) * 3.0, y = -0.008 - r() * 0.074;
     if (Math.abs(t) < mw * 1.1 && y > my - 0.012) continue;
-    g.strokeStyle = r() < 0.55 ? 'rgba(0,0,0,0.35)' : 'rgba(255,215,170,0.16)';
-    g.lineWidth = Math.max(1, 0.0012 * PY);
-    const a = r() * 6.28;
-    g.beginPath();
-    g.arc(X(t), Y(y), 0.0035 * PY, a, a + 2.4);
+    if (y > edge(Math.abs(t)) - 0.004) continue;
+    const q = r();
+    g.strokeStyle = q < grey ? `rgba(170,160,146,${0.3 + r() * 0.25})` : q < 0.55 ? 'rgba(0,0,0,0.38)' : rgba(lit, old >= 1 ? 0.3 : 0.17);
+    g.lineWidth = Math.max(1, 0.0014 * PY);
+    path([[t, y], [t + Math.sign(t) * (0.02 + r() * 0.05) + (r() - 0.5) * 0.03, y - 0.006 - r() * 0.008]]);
     g.stroke();
   }
   g.restore();
@@ -1749,9 +1874,9 @@ const CLOTH_SPEC = {
   skinP: { tex: 'skinPersian', paint: (g, P) => paintSkin(g, P, SKIN.skinP, 13) },
   skinP2: { tex: 'skinPersian', tint: 'rgb(214,198,190)', paint: (g, P) => paintSkin(g, P, SKIN.skinP2, 14) },
   faceG: { tex: 'skinGreek', paint: (g, P) => paintSkin(g, P, SKIN.skinG, 15), face: true },
-  faceP: { tex: 'skinPersian', paint: (g, P) => paintSkin(g, P, SKIN.skinP, 16), face: true },
+  faceA: { tex: 'skinGreek', paint: (g, P) => paintSkin(g, P, SKIN.skinG, 16), face: true },
   faceS: { tex: 'skinPersian', tint: 'rgb(236,226,216)', paint: (g, P) => paintSkin(g, P, 0xa77a58, 17), face: true },
-  hair: { paint: (g, P) => paintHair(g, P, 0x2c1f15, 18) },
+  hair: { paint: (g, P) => paintLocks(g, P, 0x3a2818, 18) },
   linen: { tex: 'linen', paint: (g, P) => paintCloth(g, P, 0xd8ceb4, 19, 0.7), deco: paintLinen },
   crimson: { tex: 'crimson', paint: (g, P) => paintCloth(g, P, 0x8a1c16, 20), deco: (g, P) => paintFolds(g, P, 100) },
   leather: { tex: 'leather', paint: (g, P) => paintLeather(g, P, 0x6e4a2c, 21) },
@@ -1785,10 +1910,10 @@ const CLOTH_SPEC = {
   faceY: { tex: 'skinGreek', paint: (g, P) => paintSkin(g, P, SKIN.skinG, 72), face: true },
   faceF: { tex: 'skinGreek', tint: 'rgb(250,236,224)', paint: (g, P) => paintSkin(g, P, 0xc8977a, 73), face: true },
   faceO: { tex: 'skinGreek', tint: 'rgb(220,200,186)', paint: (g, P) => paintSkin(g, P, 0x9a6a4c, 74), face: true },
-  // the seer among the dead: grey-white, bloodless
-  faceT: { paint: (g, P) => paintSkin(g, P, 0xa6a8a6, 75), face: true },
+  // a man of middle years, burnt by sun and salt
+  faceW: { tex: 'skinGreek', tint: 'rgb(236,214,196)', paint: (g, P) => paintSkin(g, P, 0xa67048, 75), face: true },
   skinF: { tex: 'skinGreek', tint: 'rgb(250,236,224)', paint: (g, P) => paintSkin(g, P, 0xc8977a, 76) },
-  hairWhite: { paint: (g, P) => paintHair(g, P, 0xc2bcb0, 77) },
+  hairWhite: { paint: (g, P) => paintLocks(g, P, 0xc2bcb0, 77) },
   // undyed linen: warm, a little grey, never paper-white
   linenPlain: { tex: 'linen', tint: 'rgb(222,208,180)', paint: (g, P) => paintCloth(g, P, 0xc8bb9a, 78, 0.7), deco: (g, P) => paintFolds(g, P, 104) },
   linenPurple: { tex: 'linen', tint: 'rgb(222,208,180)', paint: (g, P) => paintCloth(g, P, 0xc8bb9a, 79, 0.7), deco: (g, P) => (paintFolds(g, P, 105), paintBorder(g, P, 'rgba(92,30,86,0.95)', { top: true })) },
@@ -1803,7 +1928,7 @@ const CLOTH_SPEC = {
   oxhide: { paint: (g, P) => paintOxhide(g, P, 0xdccfb2, 0x2a1c14, 84) },
   oxhideRed: { paint: (g, P) => paintOxhide(g, P, 0xd8c8a8, 0x7c3c1f, 85) },
   mycKilt: { paint: paintMycKilt, deco: (g, P) => paintFolds(g, P, 110) },
-  hideTan: { tex: 'leather', paint: (g, P) => paintLeather(g, P, 0x9a6e44, 86) },
+  hairFair: { paint: (g, P) => paintLocks(g, P, 0x9c7440, 86) },
 };
 
 const METAL_SPEC = {
