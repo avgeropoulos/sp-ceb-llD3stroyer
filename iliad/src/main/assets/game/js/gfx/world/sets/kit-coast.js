@@ -222,35 +222,69 @@ function paintLeaves(g, w, h, R) {
   });
 }
 
-/** Short grass and herbage seen from above: strokes and clumps, light so vertex tints set the hue. */
+/**
+ * Short grass and herbage seen from above: clumps, bare earth showing through, blades, a few
+ * stones. Light, so vertex tints (kit.turf) set the hue. Blots wrap, so the tile repeats cleanly.
+ */
 function paintMeadow(g, w, h, R) {
-  g.fillStyle = 'rgb(176,186,140)';
+  g.fillStyle = 'rgb(172,180,134)';
   g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 260; i++) {
-    const x = R.next() * w;
-    const y = R.next() * h;
-    const r = 6 + R.next() * 22;
-    g.fillStyle = R.next() < 0.5 ? `rgba(120,140,80,${0.1 + R.next() * 0.15})` : `rgba(215,215,170,${0.08 + R.next() * 0.12})`;
-    for (const [ox, oy] of [[0, 0], [-w, 0], [0, -h], [-w, -h]]) {
+  const wrap = (x, y, r, draw) => {
+    for (const ox of x < r ? [0, w] : x > w - r ? [0, -w] : [0]) for (const oy of y < r ? [0, h] : y > h - r ? [0, -h] : [0]) draw(x + ox, y + oy);
+  };
+  const blot = (x, y, r, col) => {
+    g.fillStyle = col;
+    wrap(x, y, r, (px, py) => {
       g.beginPath();
-      g.arc(x + ox, y + oy, r, 0, Math.PI * 2);
+      g.arc(px, py, r, 0, Math.PI * 2);
       g.fill();
-    }
+    });
+  };
+  // soft clumps of darker and paler growth
+  for (let i = 0; i < 260; i++) blot(R.next() * w, R.next() * h, 6 + R.next() * 22, R.next() < 0.5 ? `rgba(104,128,66,${0.12 + R.next() * 0.16})` : `rgba(220,214,160,${0.08 + R.next() * 0.13})`);
+  // bare earth between the tufts: small irregular scuffs
+  for (let i = 0; i < 46; i++) {
+    const x = R.next() * w, y = R.next() * h, r = 3 + R.next() * 8;
+    for (let k = 0; k < 5; k++) blot(x + (R.next() - 0.5) * r * 2.4, y + (R.next() - 0.5) * r * 2.4, r * (0.5 + R.next() * 0.6), `rgba(168,140,104,${0.16 + R.next() * 0.16})`);
   }
-  for (let i = 0; i < 5200; i++) {
+  // blades: mostly green, some straw, lying every way
+  for (let i = 0; i < 5600; i++) {
     const x = R.next() * w;
     const y = R.next() * h;
     const a = R.next() * Math.PI * 2;
     const l = 2 + R.next() * 5;
     const v = R.next();
-    g.strokeStyle = v < 0.45 ? 'rgba(70,95,40,0.55)' : v < 0.85 ? 'rgba(210,220,160,0.5)' : 'rgba(140,120,80,0.5)';
+    g.strokeStyle = v < 0.45 ? 'rgba(62,90,36,0.6)' : v < 0.82 ? 'rgba(212,220,158,0.5)' : 'rgba(150,124,78,0.55)';
     g.lineWidth = 0.8 + R.next();
     g.beginPath();
     g.moveTo(x, y);
     g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
     g.stroke();
   }
+  // tussocks: a dark heart with blades thrown out of it
+  for (let i = 0; i < 26; i++) {
+    const x = 8 + R.next() * (w - 16), y = 8 + R.next() * (h - 16);
+    blot(x, y, 3.5 + R.next() * 2, 'rgba(50,72,30,0.4)');
+    for (let k = 0; k < 9; k++) {
+      const a = R.next() * Math.PI * 2, l = 4 + R.next() * 5;
+      g.strokeStyle = R.next() < 0.6 ? 'rgba(74,104,42,0.7)' : 'rgba(196,200,130,0.6)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      g.stroke();
+    }
+  }
+  // stones: a pale top over its own shadow
+  for (let i = 0; i < 14; i++) {
+    const x = 6 + R.next() * (w - 12), y = 6 + R.next() * (h - 12), r = 1.4 + R.next() * 2.4;
+    blot(x + r * 0.35, y + r * 0.45, r * 1.15, 'rgba(40,44,28,0.45)');
+    blot(x, y, r, `rgba(${196 + Math.round(R.next() * 30)},${190 + Math.round(R.next() * 26)},${172 + Math.round(R.next() * 24)},0.9)`);
+  }
 }
+
+/** Mean linear luminance of the meadow tile (what the anti-tiling sample is weighed against). */
+const MEADOW_MEAN = 0.37;
 
 /** The meadow ground material (made on first use: only the green sets need it). */
 export function meadowMaterial(api) {
@@ -258,7 +292,9 @@ export function meadowMaterial(api) {
   if (!m.meadow) {
     const t = canvasTex(256, 256, paintMeadow);
     m.meadow = new THREE.MeshStandardMaterial({ name: 'coastMeadow', map: t, roughness: 1, metalness: 0, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-    api.patch(m.meadow, { key: 'coastMeadow', fog: {}, ao: true });
+    // the anti-tiling second sample (gfx/world/shaders.js `ground`: the cliff's program) lays the
+    // tile's own clumps over it again at five times the size, so no two paces of turf match
+    api.patch(m.meadow, { key: 'coastMeadow', fog: {}, ao: true, ground: { mean: MEADOW_MEAN, antiTile: 0.45 } });
   }
   return m.meadow;
 }
@@ -1245,6 +1281,36 @@ export function createKit(api, seed = 1) {
       const ez = Math.abs(Math.cos(ry)) * th * 0.5 + 0.02;
       kit.col(Math.min(x0, x1) - ex, lo - 0.3, Math.min(z0, z1) - ez, Math.max(x0, x1) + ex, lo + h + 0.3, Math.max(z0, z1) + ez);
     }
+  };
+
+  /**
+   * The colour of open ground at (x, z), from a set's own base tint `c`: what a walked-on coastal
+   * plain shows from a man's height. Lush reaches and reaches burnt to straw (some 18 m across),
+   * bare worn earth in patches, a footpath wandering down the pass, dark damp turf in the cliff's
+   * shade, sandier ground toward the shore, and a mottle over all of it. Vertex tints only: the
+   * meadow is the one mesh it was. o: { path: 0..1, dry: 0..1, worn: 0..1 } weights (default 1).
+   */
+  // tints of the meadow tile, which is itself a pale green: above 1 where the ground is paler than it
+  const STRAW = [1.25, 0.87, 0.54], DEEP = [0.33, 0.45, 0.2], EARTH = [1.05, 0.66, 0.67], SANDY = [1.34, 0.94, 1.04];
+  kit.turf = (x, z, c, o = {}) => {
+    const out = [c[0], c[1], c[2]];
+    const mix = (to, k) => {
+      for (let i = 0; i < 3; i++) out[i] += (to[i] - out[i]) * k;
+    };
+    const big = N.fbm2(x * 0.055 + 31, z * 0.055 - 7, 3);
+    mix(STRAW, smoothstep(0.02, 0.4, big) * 0.6 * (o.dry ?? 1));
+    mix(DEEP, smoothstep(-0.02, -0.4, big) * 0.45);
+    mix(EARTH, smoothstep(0.3, 0.62, N.noise2(x * 0.17 - 11, z * 0.17 + 5)) * 0.75 * (o.worn ?? 1));
+    const px = 0.8 + 2.4 * N.noise2(z * 0.04, 3.1);
+    mix(EARTH, (1 - smoothstep(0.6, 2.4, Math.abs(x - px))) * 0.85 * (o.path ?? 1));
+    mix(SANDY, smoothstep(-4, -0.8, x - layout.shoreX(z)) * 0.55);
+    const shade = 1 - smoothstep(0.4, 4.5, x - layout.cliffX(z));
+    mix([out[0] * 0.68, out[1] * 0.78, out[2] * 0.66], shade);
+    const m = 1 + 0.09 * N.noise2(x * 0.45 + 3, z * 0.45) + 0.04 * N.noise2(x * 1.1, z * 1.1 - 8);
+    out[0] *= m;
+    out[1] *= m;
+    out[2] *= m;
+    return out;
   };
 
   /** A ground-hugging grid decal over a rectangle (paving, trampled earth, pools). */

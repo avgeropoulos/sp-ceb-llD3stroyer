@@ -42,7 +42,8 @@ export function build(api) {
       const n = 0.5 + 0.5 * kit.N.noise2(x * 0.3, z * 0.3);
       if (d < RIVER_HALF + 0.3) return [0.52 + 0.08 * n, 0.48 + 0.06 * n, 0.38 + 0.04 * n];
       if (d < RIVER_HALF + 1.6) return [0.6 + 0.05 * n, 0.52 + 0.04 * n, 0.36];
-      return [0.44 + 0.08 * n, 0.5 + 0.06 * n, 0.28];
+      // watered ground: greener than the plain, little burnt
+      return kit.turf(x, z, [0.44 + 0.08 * n, 0.5 + 0.06 * n, 0.28], { dry: 0.4, path: 0.6 });
     },
   });
 
