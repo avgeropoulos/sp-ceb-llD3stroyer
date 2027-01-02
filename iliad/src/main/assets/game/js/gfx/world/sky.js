@@ -35,8 +35,11 @@ export const PRESETS = {
   nightfall: { elev: 0.6, az: [0.42, -0.91], turbidity: 5, rayleigh: 3.8, mie: 0.004, mieG: 0.9, exposure: 0.56, fog: 0.0014, sun: 0.9, hemi: 0.3, env: 0.55, clouds: 0.15, cloudDensity: 0.5, haze: 1, tint: [0.55, 0.6, 1.0] },
   // The Iliad, Book 10: the night raid, "the night was far gone, two parts of it past" (10.252-253).
   // A moonlit night bright enough to fight in: the sun far under the ridge, a cold blue sky and
-  // fill light, the warm glow only at the horizon and in the camp fires.
-  moonlit: { elev: 1.2, az: [0.42, -0.91], turbidity: 4, rayleigh: 3.0, mie: 0.003, mieG: 0.85, exposure: 0.95, fog: 0.0016, sun: 0.7, hemi: 0.8, env: 0.95, clouds: 0.1, cloudDensity: 0.45, haze: 1, tint: [0.42, 0.52, 1.0] },
+  // fill light, the warm glow only at the horizon and in the camp fires. The direct light is the
+  // moon's (`key`): high over the gulf and cold, so men and huts throw short blue shadows and the
+  // bronze glints, instead of the red of a sun that has already set.
+  moonlit: { elev: 1.2, az: [0.42, -0.91], turbidity: 4, rayleigh: 3.0, mie: 0.003, mieG: 0.85, exposure: 0.95, fog: 0.0016, sun: 0.7, hemi: 0.8, env: 0.95, clouds: 0.1, cloudDensity: 0.45, haze: 1, tint: [0.42, 0.52, 1.0],
+    key: { elev: 42, az: [0.62, 0.55], color: [0.4, 0.58, 1.0], intensity: 0.66 } },
   // The Odyssey, Book 12: Zeus' squall off Thrinacia (12.403-406), "the son of Cronos set a dark
   // cloud over the hollow ship, and the sea grew dark beneath it". No sun disc, a low lead-grey sky
   // and close murk; the sea dark green-grey, running high, white-capped. The lightning flashes
@@ -295,6 +298,7 @@ export function createSky(ctx) {
 
   const state = {
     sunDir: [0, 1, 0],
+    keyDir: [0, 1, 0], // where the direct light comes from: the sun, or a preset's `key` (the moon)
     coef: null,
     preset: PRESETS.morning,
     sunColor: new THREE.Color(),
@@ -351,6 +355,13 @@ export function createSky(ctx) {
     const tmax = Math.max(tr[0], tr[1], tr[2], 1e-6);
     state.sunColor.setRGB(tr[0] / tmax, tr[1] / tmax, tr[2] / tmax, THREE.LinearSRGBColorSpace);
     state.sunIntensity = p.sun;
+    // A preset may light the ground from elsewhere than its sun (`key`: the moon of a moonlit
+    // night, high and cold, while the sun under the ridge still colours the sky's edge).
+    const key = p.key ? sunDirectionFor(p.key, state.keyDir) : ((state.keyDir[0] = sun[0]), (state.keyDir[1] = sun[1]), (state.keyDir[2] = sun[2]), state.keyDir);
+    if (p.key) {
+      state.sunColor.setRGB(p.key.color[0], p.key.color[1], p.key.color[2], THREE.LinearSRGBColorSpace);
+      state.sunIntensity = p.key.intensity;
+    }
 
     // Average sky radiance over the upper hemisphere (for the hemisphere light and proxies).
     const avg = [0, 0, 0];
@@ -377,7 +388,7 @@ export function createSky(ctx) {
 
     // Ground bounce: dusty limestone soil lit by sun and sky.
     const albedo = [0.36, 0.3, 0.22];
-    const eSun = state.sunIntensity * Math.max(0, sun[1]);
+    const eSun = state.sunIntensity * Math.max(0, key[1]);
     const eSky = Math.PI * (avg[0] + avg[1] + avg[2]) / 3;
     const g = [0, 0, 0];
     for (let i = 0; i < 3; i++) g[i] = (albedo[i] * (eSun * state.sunColor.toArray()[i] + eSky * 1.6)) / Math.PI;
@@ -386,7 +397,7 @@ export function createSky(ctx) {
     state.hemiGround.setRGB(g[0] / gl, g[1] / gl, g[2] / gl, THREE.LinearSRGBColorSpace);
     // Cliff face (faces +X): lit by the sun when it is over the gulf.
     const rock = [0.5, 0.46, 0.4];
-    const eCliff = state.sunIntensity * Math.max(0, sun[0]) * 0.8 + eSky;
+    const eCliff = state.sunIntensity * Math.max(0, key[0]) * 0.8 + eSky;
     cliffMat.color.setRGB((rock[0] * eCliff) / Math.PI, (rock[1] * eCliff) / Math.PI, (rock[2] * eCliff) / Math.PI, THREE.LinearSRGBColorSpace);
     // Fog colour for unpatched materials: the tone-mapped forward horizon (fog mixes after tone mapping).
     const hz = skyRadiance([0, 0.03, -1], sun, coef, p.mieG, [0, 0, 0], tint, grey);

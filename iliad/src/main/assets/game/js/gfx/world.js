@@ -11,6 +11,7 @@ import { damp } from '../core/math.js';
 import { createLayout, WALL, CLIFF_X } from './world/layout.js';
 import { createSky, PRESETS, seaLook } from './world/sky.js';
 import { patchMaterial } from './world/shaders.js';
+import { LOOK } from './look.js';
 import { CUTOUT_ALPHA } from './textures.js';
 import { buildTerrain } from './world/terrain.js';
 import { buildCliff } from './world/cliff.js';
@@ -296,6 +297,7 @@ export function createWorld(ctx) {
   }
 
   // --- Time of day ---
+  const RIM = { sky: 2.6, sun: 0.2, hemi: 0.4 };
   const sunDirection = new THREE.Vector3(0, 1, 0);
   const base = { sunI: 3, hemiI: 0.55, exposure: 0.5, env: 0.75 };
   let phase = 'morning';
@@ -346,7 +348,7 @@ export function createWorld(ctx) {
     phase = key;
     const p = PRESETS[key];
     const st = skySys.compute(p);
-    sunDirection.set(st.sunDir[0], st.sunDir[1], st.sunDir[2]);
+    sunDirection.set(st.keyDir[0], st.keyDir[1], st.keyDir[2]);
     sun.color.copy(st.sunColor);
     hemi.color.copy(st.hemiSky);
     hemi.groundColor.copy(st.hemiGround);
@@ -372,6 +374,10 @@ export function createWorld(ctx) {
     lit.light.value.setRGB(0.9 * lr, 0.9 * lg, 0.9 * lb);
     lit.shade.value.setRGB(a[0] * 3, a[1] * 3, a[2] * 3);
     lit.sunDir.value.copy(sunDirection);
+    // The characters' rim: the sky's own light, the fill's (which is what a night has) and some
+    // of the sun's colour (gfx/look.js).
+    const hs = st.hemiSky, hk = RIM.hemi * p.hemi;
+    LOOK.rim.value.setRGB(RIM.sky * a[0] + RIM.sun * sc.r * li + hk * hs.r, RIM.sky * a[1] + RIM.sun * sc.g * li + hk * hs.g, RIM.sky * a[2] + RIM.sun * sc.b * li + hk * hs.b);
     const env = skySys.captureEnvironment();
     scene.environment = env;
     // Water mirrors the sky at full strength, independent of the ambient env intensity.

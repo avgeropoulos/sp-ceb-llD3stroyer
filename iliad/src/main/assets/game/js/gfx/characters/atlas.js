@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { BONES } from './rig.js';
+import { LOOK } from '../look.js';
 
 /** Non-metal tiles, 4 columns × 8 rows. */
 export const CLOTH_TILES = [
@@ -1853,18 +1854,24 @@ export const BLOOD_SEED_TEXEL = BONES.length * 4;
 
 /**
  * Shared onBeforeCompile: blood splatter in bind space (follows the body as it moves), offset
- * per body by its seed so two corpses of a kind never carry the same stains.
+ * per body by its seed so two corpses of a kind never carry the same stains; and the two cheap
+ * terms that set a body off from the ground it stands on: the sky's light along the edges turned
+ * from the eye (a rim, LOOK.rim, strongest on edges that face up), and the ground's own shade
+ * on the shins and the hems (from the bind-space height, so it costs no texture and no pass).
  */
 function bloodCompile(shader) {
   shader.uniforms.uBlood = this.userData.uBlood;
+  shader.uniforms.uRim = LOOK.rim;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vBindPos;\nvarying float vBloodSeed;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vBindPos;\nvarying float vBloodSeed;\nvarying float vGround;')
     .replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
 vBindPos = position;
 vBloodSeed = 0.0;
+vGround = 1.0;
 #ifdef USE_SKINNING
+vGround = clamp( position.y * 1.25, 0.0, 1.0 );
 {
   int bSize = textureSize( boneTexture, 0 ).x;
   int bj = ${BLOOD_SEED_TEXEL};
@@ -1878,7 +1885,9 @@ vBloodSeed = 0.0;
       `#include <common>
 varying vec3 vBindPos;
 varying float vBloodSeed;
+varying float vGround;
 uniform float uBlood;
+uniform vec3 uRim;
 float bHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float bNoise(vec3 x) {
   vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -1912,6 +1921,20 @@ metalnessFactor = mix(metalnessFactor, 0.0, bMask);`,
       '#include <roughnessmap_fragment>',
       `#include <roughnessmap_fragment>
 roughnessFactor = mix(roughnessFactor, 0.3, bMask);`,
+    )
+    .replace(
+      '#include <aomap_fragment>',
+      `#include <aomap_fragment>
+float gShade = vGround * vGround * ( 3.0 - 2.0 * vGround );
+reflectedLight.indirectDiffuse *= 0.5 + 0.5 * gShade;
+reflectedLight.directDiffuse *= 0.84 + 0.16 * gShade;`,
+    )
+    .replace(
+      '#include <opaque_fragment>',
+      `float rimF = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) );
+rimF *= rimF * rimF;
+outgoingLight += uRim * ( rimF * ( 0.6 + 0.4 * dot( normal, viewMatrix[ 1 ].xyz ) ) ) * ( 0.08 + 0.92 * diffuseColor.rgb );
+#include <opaque_fragment>`,
     );
 }
 
