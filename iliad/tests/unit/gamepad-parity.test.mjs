@@ -130,7 +130,7 @@ test('battle: without the lock-on the stick looks at once; after an aimed cut no
 });
 
 test('battle: with the lock-on (Iliad Heroes) an aimed cut never makes a look drag, so the lock holds', () => {
-  const h = harness();
+  const h = harness({ weapon: 'sword', boonOffer: null, lockTarget: { alive: true } });
   h.ctx.input.lockOn = true;
   // Sacker of Cities: stick up and X, stick down and X, the stick pushed a few frames before each press
   for (const ry of [-1, 1]) {
@@ -150,6 +150,13 @@ test('battle: with the lock-on (Iliad Heroes) an aimed cut never makes a look dr
   h.axes(0.9, 0);
   assert.equal(looked(h, Math.floor(PAD.lockLookDelay * 60) - 1), 0);
   assert.ok(looked(h, 10) > 0, 'then it looks');
+});
+
+test('battle: with the lock-on running but no foe held, the right stick looks at once', () => {
+  const h = harness();
+  h.ctx.input.lockOn = true;
+  h.axes(0.9, 0);
+  assert.equal(looked(h, 1), 1, 'no dead time on a push with nobody locked');
 });
 
 test('battle: while gifts are offered the d-pad chooses one and does nothing else', () => {

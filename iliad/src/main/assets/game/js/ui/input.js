@@ -22,6 +22,13 @@ export const INPUT = Object.freeze({
   slowDragSpeed: 0.35,    // px/ms: a pending touch slower than this…
   slowDragMs: 80,         // …for this long since its last pause becomes a look drag
   lookTravelPx: 90,       // …as does one that has travelled this far without a swipe
+  afterCutSlowMs: 160,    // a touch that already cut becomes a look drag once it has moved slowly this long…
+  afterCutSlowPx: 24,     // …and this far since the cut,
+  afterCutDragMs: 260,    // Iliad Heroes: …or is still being dragged this long after the cut…
+  afterCutDragPx: 120,    // …and this far from it (a camera drag that began too fast)
+  stickTurn: 1.5,         // Iliad Heroes, touch: rad/s the hero turns at full sideways stick with no foe locked
+  stickTurnDead: 0.3,     // …beyond this much sideways stick
+  stickTurnStrafe: 0.4,   // …while the sidestep is scaled by this
   pauseMs: 90,            // a gap between move events this long counts as a pause
   stickRadius: 56,
   stickDead: 0.12,
@@ -760,6 +767,19 @@ export function createInput(ctx) {
       const n = t.trail.n;
       if (n >= 2 && ts - t.trail.t[n - 2] > INPUT.rearmPauseMs) t.armed = true;
     }
+    // A touch that has cut and is still dragged is turning the view: after slow movement, or (in
+    // Iliad Heroes, where a finger drags the camera as in any third-person game) a long drag on.
+    if (t.state === 'swiped') {
+      const since = ts - t.cutT;
+      const far = Math.hypot(x - t.cutX, y - t.cutY);
+      const span = ts - t.mt;
+      const slow = span >= INPUT.afterCutSlowMs && Math.hypot(x - t.mx, y - t.my) / span < INPUT.slowDragSpeed && far >= INPUT.afterCutSlowPx;
+      const dragged = input.freeTurn === true && since >= INPUT.afterCutDragMs && far >= INPUT.afterCutDragPx;
+      if (slow || dragged) {
+        t.state = 'look';
+        return;
+      }
+    }
     if (findSwipe(t.trail, sw)) {
       const turn = Math.abs(Math.atan2(Math.sin(sw.dir - t.lastSlashDir), Math.cos(sw.dir - t.lastSlashDir)));
       if (t.armed || turn >= INPUT.rearmAngle) {
@@ -769,6 +789,12 @@ export function createInput(ctx) {
         t.armed = false;
         t.lookX = t.lookY = 0;
         t.trail.restart();
+        t.cutT = ts;
+        t.cutX = x;
+        t.cutY = y;
+        t.mt = ts;
+        t.mx = x;
+        t.my = y;
       }
       return;
     }
@@ -1330,7 +1356,17 @@ export function createInput(ctx) {
 
       // Continuous movement: stick + WASD.
       // + a game controller's left stick (ui/gamepad.js)
-      let mx = stickX + (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + (Number(input.padMoveX) || 0);
+      // Iliad Heroes on the touch screen (input.freeTurn, no controller): with no foe locked the
+      // stick pushed sideways turns the hero as well, so the thumb that walks can also steer.
+      // It goes in as a look drag (player.js freeLook), which is how the right stick turns him.
+      let sx = stickX;
+      const lockedFoe = ctx.player && ctx.player.lockTarget;
+      if (layout === 'touch' && input.freeTurn === true && !lockedFoe && Math.abs(stickX) > INPUT.stickTurnDead && ctx.mode === 'battle') {
+        const k = (Math.abs(stickX) - INPUT.stickTurnDead) / (1 - INPUT.stickTurnDead);
+        input.dragYaw = (input.dragYaw || 0) - Math.sign(stickX) * k * INPUT.stickTurn * dt;
+        sx = stickX * INPUT.stickTurnStrafe;
+      }
+      let mx = sx + (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + (Number(input.padMoveX) || 0);
       let mz = stickZ + (keys.w ? 1 : 0) - (keys.s ? 1 : 0) + (Number(input.padMoveZ) || 0);
       const len = Math.hypot(mx, mz);
       if (len > 1) {

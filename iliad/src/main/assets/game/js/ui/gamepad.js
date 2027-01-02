@@ -176,7 +176,9 @@ export function createGamepad(ctx) {
       // Any look drag takes the view from the lock (player.js freeLook), so while the lock-on runs
       // the stick waits lockLookDelay before looking: a stick pushed to aim a cut does not move the
       // view or drop the lock before X comes.
-      lookAt = ctx.time.now + (inp.lockOn === true ? PAD.lockLookDelay : 0);
+      // Only while a foe is held: with nobody locked there is nothing to protect, and a wait on
+      // every push makes the stick feel dead.
+      lookAt = ctx.time.now + (inp.lockOn === true && ctx.player && ctx.player.lockTarget ? PAD.lockLookDelay : 0);
     }
     if ((lx || ly) && !lookOff && ctx.time.now >= lookAt) {
       // a gentle curve: fine aim near the centre, a quick turn at the edge

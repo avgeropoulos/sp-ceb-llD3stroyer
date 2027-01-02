@@ -477,7 +477,13 @@ export function createMenus(ctx) {
   // How to play opens on the tab of the control in use.
   let howtoTab = null;
   // Iliad Heroes, or anyone with a controller in hand, opens How to play on the controller's page.
-  const controlTab = () => (document.documentElement.dataset.view === 'third' || document.documentElement.classList.contains('pad-active') ? 'pad' : settings.control === 'motion' || settings.control === 'buttons' ? settings.control : 'touch');
+  // (Heroes on a touch screen with no controller in use opens on the touch page: that is how it is being played.)
+  const controlTab = () => {
+    const root = document.documentElement;
+    const touching = !!document.querySelector('#controls.ctl-hastouch');
+    if (root.classList.contains('pad-active') || (root.dataset.view === 'third' && !touching)) return 'pad';
+    return settings.control === 'motion' || settings.control === 'buttons' ? settings.control : 'touch';
+  };
 
   // Chapters: replay any chapter the voyage has reached (each starts from its leg on the map).
   function buildChapters() {
