@@ -152,11 +152,13 @@ test('battle: with the lock-on (Iliad Heroes) an aimed cut never makes a look dr
   assert.ok(looked(h, 10) > 0, 'then it looks');
 });
 
-test('battle: with the lock-on running but no foe held, the right stick looks at once', () => {
+test('battle: with the lock-on running but no foe held, the right stick waits only a moment', () => {
   const h = harness();
   h.ctx.input.lockOn = true;
   h.axes(0.9, 0);
-  assert.equal(looked(h, 1), 1, 'no dead time on a push with nobody locked');
+  assert.equal(looked(h, 2), 0, 'long enough for X to follow the stick');
+  assert.ok(looked(h, 6) >= 3, 'then it looks: far sooner than with a foe locked');
+  assert.ok(PAD.frontLookDelay < PAD.lockLookDelay / 2);
 });
 
 test('battle: while gifts are offered the d-pad chooses one and does nothing else', () => {

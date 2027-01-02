@@ -49,8 +49,10 @@ try {
     s = await st();
   }
   check(s.mode === 'battle', 'Start through the war map into the first chapter', s);
-  // let the opening lines play, then walk forward with the left stick
+  // the assembly holds Achilles through its opening lines (story.js quarrel); then walk forward
+  // with the left stick
   await step(120);
+  for (let i = 0; i < 40 && (await page.evaluate(() => window.__game.ctx.player.moveLocked)); i++) await step(60);
   const p0 = await page.evaluate(() => ({ x: window.__game.ctx.player.pos.x, z: window.__game.ctx.player.pos.z, yaw: window.__game.ctx.player.yaw }));
   await page.evaluate(() => window.__padAxes(0, -1, 0, 0, 0, 0, 0, 0));
   await step(45);
@@ -114,7 +116,7 @@ try {
     const v = window.__game.ctx.thirdPerson.visual;
     return v ? { kind: v.kind, variant: v.variant, visible: v.root.visible } : null;
   });
-  check(vis && vis.kind === 'odysseus', 'Odysseus is seen in third person', vis);
+  check(vis && vis.kind === 'achilles', 'Achilles (the first chapter\'s hero) is seen in third person', vis);
   if (shots) {
     await page.evaluate(() => window.__game.step(1));
     await page.screenshot({ path: `${shots}/pad-battle.png` });
