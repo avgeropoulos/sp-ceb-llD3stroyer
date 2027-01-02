@@ -1228,7 +1228,7 @@ export function createPlayer(ctx) {
    * and rage is ignored, and he raises no guard. It applies at once (cancelling any attack or draw), sets maxHp to
    * 100 + gear.maxHpBonus, and reset() keeps it for every later battle until it is set again.
    */
-  function setLoadout({ sword = true, shield = true, spears = 2, bow = false, arrows = 0, fists = false, discus = false, noAttack = false, weapon } = {}) {
+  function setLoadout({ sword = true, shield = true, spears = 2, bow = false, arrows = 0, fists = false, discus = false, noAttack = false, weapon } = {}, quiet = false) {
     loadout.sword = !!sword;
     loadout.shield = !!shield;
     loadout.spears = clamp(Math.round(Number(spears) || 0), 0, MAX_SPARES + 1);
@@ -1238,13 +1238,13 @@ export function createPlayer(ctx) {
     loadout.discus = !!discus;
     loadout.noAttack = !!noAttack;
     loadout.weapon = WEAPON_IDS.has(weapon) ? weapon : null;
-    applyLoadout(false);
+    applyLoadout(false, quiet);
     return loadout;
   }
 
   // Puts the loadout in hand: counts, the weapon (no draw animation beyond the viewmodel's own),
   // maxHp. fromReset: reset() already cleared the timelines and set hp.
-  function applyLoadout(fromReset) {
+  function applyLoadout(fromReset, quiet = false) {
     if (!fromReset) {
       atk.active = false;
       atk.target = null;
@@ -1276,7 +1276,8 @@ export function createPlayer(ctx) {
     }
     const prev = player.weapon;
     player.weapon = w;
-    if (!fromReset && prev !== w) ev.emit('weaponSwitch', { weapon: w, loadout: true });
+    // quiet: leaving a chapter (story.js stop): no draw sound over the map or the end card
+    if (!fromReset && !quiet && prev !== w) ev.emit('weaponSwitch', { weapon: w, loadout: true });
   }
 
   function maxHpBonus() {

@@ -427,9 +427,9 @@ export function createStory(ctx) {
     const p = player();
     if (p && p.gear) Object.assign(p.gear, patch);
   }
-  function loadout(l) {
+  function loadout(l, quiet = false) {
     const p = player();
-    if (p && typeof p.setLoadout === 'function') p.setLoadout({ ...l, ...persistentGear() });
+    if (p && typeof p.setLoadout === 'function') p.setLoadout({ ...l, ...persistentGear() }, quiet);
   }
   /** Gear earned in earlier chapters (saved in the run's progress). */
   function persistentGear() {
@@ -965,9 +965,13 @@ export function createStory(ctx) {
         say('menelausPrays');
         objective('Throw your spear', { sub: 'At Paris', marker: paris });
         const t1 = S.t;
-        const hp1 = paris.hp;
-        // or he runs in and strikes instead, or waits too long and Paris comes on
-        yield () => thrown || S.stats.parisSpeared || paris.hp < hp1 || S.t - t1 > 25;
+        // or he runs in and strikes instead (a fresh blow: a bleed still ticking from an earlier
+        // cut does not count), or waits too long and Paris comes on
+        let struck = false;
+        on('hit', (e) => {
+          if (e && e.target === paris && e.byPlayer && e.kind !== 'bleed' && !e.stun && !e.guarded && e.damage > 0) struck = true;
+        });
+        yield () => thrown || S.stats.parisSpeared || struck || S.t - t1 > 25;
         if (thrown) yield 1.0;
       }
       if (S.stats.parisSpeared) {
@@ -2597,7 +2601,8 @@ export function createStory(ctx) {
 
   /** Marks where "Fight again" (start(n, { retry })) picks this chapter up, if the player falls. */
   function checkpoint(part) {
-    S.checkpoint = { index: S.index, part };
+    // The chapter's own stats so far (trials.js reads them at the end) come back with a resume.
+    S.checkpoint = { index: S.index, part, stats: { ...S.stats } };
   }
 
   /**
@@ -2660,7 +2665,7 @@ export function createStory(ctx) {
     S.objective = null;
     S.overAt = -1;
     S.completeAt = -1;
-    S.stats = { attacked: false, perfects: 0, maxChain: 0 };
+    S.stats = { ...(resume && cp.stats), attacked: false, perfects: 0, maxChain: 0 };
     S.results = null;
     S.crowd = [];
     S.respites = 0;
@@ -2747,7 +2752,7 @@ export function createStory(ctx) {
     // gear here keeps it out of the Palaestra and the title, and start() rebuilds it for a chapter.
     // So too the loadout (reset() keeps it): bare fists, or Priam's noAttack, end with their chapter.
     resetGear();
-    loadout({});
+    loadout({}, true);
   }
 
   function update(gdt) {

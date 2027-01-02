@@ -74,8 +74,8 @@ function rig({ difficulty = 'hero' } = {}) {
   const player = {
     pos: new THREE.Vector3(), yaw: 0, rage: 0, alive: true, hp: 100, maxHp: 100, shieldRaise: 0, weapon: 'spear', hasSpearInHand: true, moveLocked: false,
     gear: { swordMul: 1, bowMul: 1, bowPierce: false, armor: 0, maxHpBonus: 0 },
-    setLoadout(l) {
-      loadouts.push(l);
+    setLoadout(l, quiet) {
+      loadouts.push({ ...l, quiet: !!quiet });
       this.weapon = l.weapon;
       this.hasSpearInHand = l.weapon === 'spear';
     },
@@ -297,6 +297,9 @@ test('"Fight again" from the truce: the arrow cannot kill, and the battle ends t
   r.story.start(N, { retry: true });
   assert.equal(r.starts[1].resume, 'truce');
   assert.equal(r.starts[1].place, 'coastBattle');
+  // the laurels won before the checkpoint come back with the resume
+  assert.equal(r.story._S.stats.spearCaught, 1);
+  assert.equal(r.story._S.stats.parisSpeared, 1);
   r.until(() => r.shots.length > 0);
   assert.ok(!r.find('Paris') && !r.said.includes('hectorTerms'), 'the duel is not fought again');
   assert.equal(r.shots[0].from.name, 'Pandarus');
@@ -318,4 +321,26 @@ test('"Fight again" from the truce: the arrow cannot kill, and the battle ends t
   r.until(() => r.story.state === 'complete');
   assert.ok(r.said.includes('duelEnd'));
   assert.ok(r.find('Agamemnon').protected);
+});
+
+test('a wound still bleeding does not answer "Throw your spear"; a fresh blow does', () => {
+  const r = rig();
+  const paris = toTheShield(r);
+  r.until(() => /Throw your spear/.test(r.obj()));
+  // three ticks of an earlier cut's bleed
+  for (let i = 0; i < 3; i++) {
+    paris.hp -= 3;
+    r.events.emit('hit', { target: paris, byPlayer: true, kind: 'bleed', damage: 3, guarded: false });
+    for (let k = 0; k < 15; k++) r.story.update(1 / 30);
+  }
+  assert.ok(/Throw your spear/.test(r.obj()), 'the bleed did not skip the throw');
+  r.events.emit('hit', { target: paris, byPlayer: true, kind: 'slash', damage: 20, guarded: false });
+  r.until(() => /Fight Paris/.test(r.obj()), 5);
+});
+
+test('leaving a chapter gives back the default arms without a draw sound', () => {
+  const r = rig();
+  r.story.start(N);
+  r.story.stop();
+  assert.equal(r.loadouts.at(-1).quiet, true);
 });

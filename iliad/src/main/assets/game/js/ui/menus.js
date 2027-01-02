@@ -275,7 +275,7 @@ export function createMenus(ctx) {
       <div class="mn-title-main">
         <div class="mn-greek">ΙΛΙΑΣ</div>
         <h1 class="mn-logo gk-gold"><span class="s" aria-hidden="true">ILIAD</span><span class="t">ILIAD</span></h1>
-        <div class="mn-year"><i></i><span class="mn-subtitle">Odysseus and Achilles at Troy</span><i></i></div>
+        <div class="mn-year"><i></i><span class="mn-subtitle">The war at Troy</span><i></i></div>
         <blockquote class="mn-epigraph"><p></p><cite></cite></blockquote>
       </div>
       <div class="mn-title-bar">
