@@ -755,9 +755,21 @@ function bodyShield(c, shape, tile = 'oxhide', o = {}) {
   };
   // on high a column falls on the spine and a row on the waist of the figure-eight
   const nu = lo ? 3 : 4, nv = lo ? 4 : 10;
+  // The rows stand where the outline turns: close together round the arch of the tower and the
+  // ends of the lobes, far apart down the straight sides. Evenly spaced, the same rows cut the
+  // arch into two flats and the lobes into points. The hide keeps its even spread (rowUv).
+  const ROWS = lo
+    ? { tower: [-1, -0.3, 0.5, 0.86, 1], eight: [-1, -0.62, 0, 0.62, 1], vase: [-1, -0.62, 0, 0.62, 1] }[shape]
+    : {
+      tower: [-1, -0.97, -0.6, -0.2, 0.2, 0.55, 0.72, 0.84, 0.93, 0.98, 1],
+      eight: [-1, -0.93, -0.75, -0.45, -0.2, 0, 0.2, 0.45, 0.75, 0.93, 1],
+      vase: [-1, -0.95, -0.82, -0.6, -0.3, 0, 0.3, 0.6, 0.82, 0.95, 1],
+    }[shape];
+  const rowY = (v) => (ROWS ? ROWS[Math.round(v * nv)] : (v - 0.5) * 2);
+  const rowUv = (u, v) => [u, (rowY(v) + 1) / 2];
   const sh = slab(
     (u, v, out) => {
-      const yy = (v - 0.5) * 2;
+      const yy = rowY(v);
       const w = halfW(yy);
       const x = (u - 0.5) * 2 * w;
       out[0] = x;
@@ -766,7 +778,7 @@ function bodyShield(c, shape, tile = 'oxhide', o = {}) {
     },
     nu, nv, 0.02,
     // on high the leather rim covers the edge
-    { backUv: (u, v) => [u, v], edgeUv: [0, 0, 0.1, 1], noEdges: !lo },
+    { uv: rowUv, backUv: rowUv, edgeUv: [0, 0, 0.1, 1], noEdges: !lo },
   );
   add(sh, tile, B.itemL, M0);
   if (!lo) {
@@ -775,7 +787,7 @@ function bodyShield(c, shape, tile = 'oxhide', o = {}) {
     const pts = [];
     const n = nv;
     for (let i = 0; i <= n; i++) {
-      const yy = 1 - (2 * i) / n;
+      const yy = rowY(1 - i / n);
       const y = yy * (H / 2) + dy;
       const x = halfW(yy);
       pts.push([x, y, surf(x, y) - 0.012]);
@@ -925,9 +937,9 @@ const KIND_ALIAS = Object.freeze({ thetis: 'circe', thersites: 'irus', thracian:
 export const HERO_LOOKS = Object.freeze({
   // the arms of Hephaestus (18.478-613, 19.364-391): the round shield of many rings, a corslet
   // "brighter than fire", a heavy helmet with its golden crest, greaves of tin
-  achilles: { head: 'conical', crest: 'gold', trunk: 'dendra', plates: 'bronzeBright', chiton: 'mycKilt', cloak: 'crimson', shield: 'achilles', face: 'faceG', beard: 'short', shoulders: 1.06, bulk: 1.04, greaves: true },
+  achilles: { head: 'conical', crest: 'gold', trunk: 'dendra', plates: 'bronzeBright', chiton: 'mycKilt', cloak: 'crimson', shield: 'achilles', face: 'faceA', beard: null, hairTile: 'hairFair', shoulders: 1.06, bulk: 1.04, greaves: true },
   // the boar's-tusk helmet (10.261-265), a linen corslet, the figure-eight shield
-  odysseus: { head: 'tusk', trunk: 'linen', chiton: 'mycKilt', cloak: 'woolRed', shield: 'eight', shieldTile: 'oxhideRed', face: 'faceG', beard: 'greek', shoulders: 1.08, bulk: 1.06, greaves: true },
+  odysseus: { head: 'tusk', trunk: 'linen', chiton: 'mycKilt', cloak: 'woolRed', shield: 'eight', shieldTile: 'oxhideRed', face: 'faceW', beard: 'greek', shoulders: 1.08, bulk: 1.06, greaves: true },
   // the tower shield of seven ox-hides and bronze (7.219-223), the Dendra plates
   ajax: { head: 'conical', plume: true, trunk: 'dendra', plates: 'dendra', chiton: 'linenPlain', cloak: null, shield: 'tower', shieldTile: 'oxhide', shieldScale: 1.1, face: 'faceG', beard: 'short', shoulders: 1.14, bulk: 1.14, greaves: true },
   menelaus: { head: 'conical', crest: 'horsehair', trunk: 'linen', chiton: 'linenPurple', cloak: 'crimson', shield: 'eight', shieldTile: 'oxhide', face: 'faceG', beard: 'greek', shoulders: 1.04, bulk: 1.02, greaves: true },
@@ -973,7 +985,7 @@ function heroVariant(kind, H, opts) {
       tiles: { hips: L.chiton, trunk: corslet || linen ? L.trunk : L.chiton, skin, sleeve: L.chiton, thigh: skin, shin: skin, foot: 'leather', neck: skin },
       sleeve: 'short', greaves: L.greaves && !runner,
       ...(unarmed ? { right: null, left: null, weaponLen: null, style: 'civil' } : {}),
-      head: (c) => homericHead(c, { head, face: L.face, beard: L.beard, hair: 'long', crest: L.crest, plume: L.plume }),
+      head: (c) => homericHead(c, { head, face: L.face, beard: L.beard, hair: 'long', hairTile: L.hairTile, crest: L.crest, plume: L.plume }),
       kit: (c) => {
         skirt(c, L.chiton, 1.035, runner ? 0.6 : 0.66, 0.16, 0.2, { thick: 0.008, flare: 0.07 });
         if (corslet) band(c, 'bronzeDark', 0.985, 1.035, 0.158, 0.106, -0.004, B.pelvis, { extra: { boneFn: c.torsoBone } });
@@ -1462,7 +1474,7 @@ export function variantFor(kind, opts, seed) {
         tiles: { hips: 'ash', trunk: 'ash', skin: 'ash', sleeve: 'ash', thigh: 'ash', shin: 'ash', foot: 'ash', neck: 'ash' },
         sleeve: 'long', style: 'elder',
         right: 'spear', left: null, weaponLen: [0.75, 0.95],
-        head: (c) => buildHead(c, { face: 'faceT', beard: 'saka', beardTile: 'hairWhite', hair: 'long', hairTile: 'hairWhite', ears: true }),
+        head: (c) => buildHead(c, { face: 'faceO', beard: 'saka', beardTile: 'hairWhite', hair: 'long', hairTile: 'hairWhite', ears: true }),
         kit: (c) => {
           skirt(c, 'ash', 1.035, 0.05, 0.162, 0.28, { thick: 0.008, flare: 0.16, depth: 0.78 });
           cloak(c, 'ash', { yBot: 0.3 });
@@ -1580,7 +1592,7 @@ export function variantFor(kind, opts, seed) {
             tiara(c, 'dogskin', { tall: 0.04 });
             return;
           }
-          buildHead(c, { face: 'faceP', beard: 'persian', hair: 'bun', ears: kissian });
+          buildHead(c, { face: 'faceG', beard: 'persian', hair: 'bun', ears: kissian });
           if (kissian) mitra(c);
           else tiara(c, scheme === 1 ? 'feltDark' : 'felt');
         },
@@ -1613,7 +1625,7 @@ export function variantFor(kind, opts, seed) {
         tiles: { hips: robe, trunk: robe, skin, sleeve: robe, thigh: 'trouserStripe', shin: 'trouserStripe', foot: 'leatherDark', neck: skin },
         sleeve: 'long', trousers: true, boots: true,
         head: (c) => {
-          buildHead(c, { face: 'faceP', beard: 'persian', hair: 'bun', ears: !tiaraOn });
+          buildHead(c, { face: 'faceG', beard: 'persian', hair: 'bun', ears: !tiaraOn });
           if (tiaraOn) tiara(c, 'felt');
           else headband(c);
         },

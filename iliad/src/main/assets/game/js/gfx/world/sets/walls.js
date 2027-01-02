@@ -40,7 +40,8 @@ export function build(api) {
     c: (x, y, z) => {
       const n = 0.5 + 0.5 * kit.N.noise2(x * 0.18, z * 0.18);
       const road = Math.max(0, 1 - Math.abs(x + 2.6) / 2.2);
-      return [0.46 + 0.08 * n + 0.22 * road, 0.48 + 0.06 * n + 0.14 * road, 0.28 + 0.16 * road];
+      // the road is the path here; the wall's own side is the cliff's
+      return kit.turf(x, z, [0.46 + 0.08 * n + 0.22 * road, 0.48 + 0.06 * n + 0.14 * road, 0.28 + 0.16 * road], { path: 0 });
     },
   });
 

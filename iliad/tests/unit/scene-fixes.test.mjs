@@ -25,7 +25,7 @@ const { createRng } = await import('../../src/main/assets/game/js/core/math.js')
 const { createHarness, createHeadlessCtx } = await import('../sandbox/gameplay-harness.js');
 const { PACK } = await import('../../src/main/assets/game/js/gfx/fx/streaks.js');
 const { SHADE } = await import('../../src/main/assets/game/js/gfx/world.js');
-const { PRESETS, sunDirectionFor, skyCoefficients, skyRadiance, acesFilmic } = await import('../../src/main/assets/game/js/gfx/world/sky.js');
+const { PRESETS, sunDirectionFor, skyCoefficients, skyRadiance, acesFilmic, glareScale, GLARE_CAP } = await import('../../src/main/assets/game/js/gfx/world/sky.js');
 const { createDecals, MAX_OVERLAP } = await import('../../src/main/assets/game/js/gfx/fx/decals.js');
 const { createParticles, DUST_NEAR } = await import('../../src/main/assets/game/js/gfx/fx/particles.js');
 const { createFx } = await import('../../src/main/assets/game/js/gfx/fx.js');
@@ -162,7 +162,7 @@ test('stuck spears cast shadows only within 8 m of the camera', () => {
 function skyLuma(p, dir) {
   const sun = sunDirectionFor(p);
   const coef = skyCoefficients(sun, p.turbidity, p.rayleigh, p.mie);
-  const tm = acesFilmic(skyRadiance(dir, sun, coef, p.mieG, [0, 0, 0], p.tint || [1, 1, 1]), p.exposure);
+  const tm = acesFilmic(skyRadiance(dir, sun, coef, p.mieG, [0, 0, 0], p.tint || [1, 1, 1], p.grey || 0, p.glare || 0), p.exposure);
   const srgb = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
   return { luma: 255 * (0.2126 * srgb(tm[0]) + 0.7152 * srgb(tm[1]) + 0.0722 * srgb(tm[2])), sat: 1 - Math.min(...tm) / Math.max(...tm) };
 }
@@ -177,6 +177,28 @@ test('dawn is a pale morning sky, not night; dusk glows instead of blowing out t
   // The low dawn sun no longer floods the cliff like noon.
   assert.ok(PRESETS.dawn.sun < PRESETS.morning.sun);
   for (const p of Object.values(PRESETS)) assert.ok(p.exposure > 0.5 && p.exposure < 3);
+});
+
+test('no sky the chapters use burns to white beside its sun (the glare shoulder)', () => {
+  // 12° off the sun's bearing, at its height and down to the haze: the widest part of the glow
+  for (const name of ['morning', 'noon', 'afternoon', 'dusk', 'moonlit']) {
+    const p = PRESETS[name];
+    const sun = sunDirectionFor(p);
+    const az = Math.atan2(sun[0], -sun[2]) + 0.21;
+    for (const el of [Math.max(0.1, Math.asin(sun[1])), 0.35, 0.1]) {
+      const c = skyLuma(p, [Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)]);
+      assert.ok(c.luma < 236, `${name} at ${el.toFixed(2)} rad: luma ${c.luma.toFixed(0)}`);
+    }
+  }
+  // the afternoon's sun stands in the view down the pass: its glow keeps some blue
+  const p = PRESETS.afternoon, sun = sunDirectionFor(p);
+  const az = Math.atan2(sun[0], -sun[2]) - 0.26;
+  const c = skyLuma(p, [Math.cos(0.5) * Math.sin(az), Math.sin(0.5), -Math.cos(0.5) * Math.cos(az)]);
+  assert.ok(c.sat > 0.12, `afternoon glow saturation ${c.sat.toFixed(2)}`);
+  // the curve: nothing without a glare, never past it with one, and the disc's radiance left bright
+  assert.equal(glareScale(5, 0), 1);
+  assert.ok(0.8 * glareScale(0.8, 0.9) < 0.9 && 3 * glareScale(3, 0.9) < 0.9);
+  assert.ok(5000 * glareScale(5000, 0.9) > 300 && glareScale(5000, 0.9) === 1 / (1 + GLARE_CAP));
 });
 
 function fxRig() {

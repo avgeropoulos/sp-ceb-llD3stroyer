@@ -167,7 +167,8 @@ export async function run(view) {
   const updaters = [];
   let frozen = false;
 
-  const kindsAll = params.get('kinds') ? params.get('kinds').split(',').map((k) => [k, {}]) : [
+  // kinds=achilles,hector:bareHead,… (kind or kind:variant)
+  const kindsAll = params.get('kinds') ? params.get('kinds').split(',').map((k) => (k.includes(':') ? [k.split(':')[0], { variant: k.split(':')[1] }] : [k, {}])) : [
     ['spartan', {}], ['levy', { variant: 'mede' }], ['levy', { variant: 'kissian' }], ['sparabara', {}],
     ['immortal', {}], ['archer', {}], ['captain', {}], ['helot', {}], ['dummy', {}],
   ];
@@ -179,7 +180,7 @@ export async function run(view) {
     kindsAll.forEach(([k, o], i) => add(k, Object.assign({ seed: seed0 + i * 17 }, o), (i - (n - 1) / 2) * sp, 0));
     const d = num('dist', 4);
     if (params.get('guard') === '1') visuals.forEach((v) => v.anim.setGuard(true));
-    look([0, 1.66, d], [0, 1.15, 0]);
+    look([0, num('cy', 1.66), d], [0, num('ty', 1.15), 0]);
   } else if (view === 'close') {
     const kind = params.get('kind') || 'spartan';
     const v = add(kind, { seed: seed0, variant: params.get('variant') || undefined, blazon: params.get('blazon') || undefined }, 0, 0, (num('yaw', 0) * Math.PI) / 180);
@@ -189,7 +190,7 @@ export async function run(view) {
     if (camMode === 'side') look([d, 1.66, 0.0], [0, ty, 0]);
     else if (camMode === 'three') look([d * 0.7, 1.66, d * 0.7], [0, ty, 0]);
     else if (camMode === 'back') look([0, 1.66, -d], [0, ty, 0]);
-    else look([0, 1.66, d], [0, ty, 0]);
+    else look([0, num('cy', 1.66), d], [0, ty, 0]);
   } else if (view === 'clips') {
     // one actor per phase, each frozen at that phase of the clip
     const kind = params.get('kind') || 'spartan';

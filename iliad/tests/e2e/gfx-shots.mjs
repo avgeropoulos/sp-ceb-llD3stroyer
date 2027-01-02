@@ -2,7 +2,8 @@
 // Usage: node iliad/tests/e2e/gfx-shots.mjs <outDir> <prefix> <first|third> [quality=medium] [scene ...]
 // Scenes: portrait (three foes at sword's length), fight (chapter 6, a crowded fight), achilles
 // (chapter 8), close (one foe, morning), dusk (chapter 4's plain at dusk, Ajax), camp (chapter 7,
-// the camp at dusk), moon (chapter 12's moonlit camp, then chapter 5's night raid), chapters (all 12).
+// the camp at dusk), moon (chapter 12's moonlit camp, then chapter 5's night raid), chapters (all 12),
+// ground (four sets, the view tipped down), faces (named foes in a rank at a fighting distance).
 // Prints draw calls, triangles and programs for each shot.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -88,6 +89,29 @@ const scenes = {
     await start(7, 0, 30);
     await ring(['trojan', 'hector', 'trojanShield'], 2.6);
     await shot('camp');
+  },
+  /** The ground itself, the view tipped down: the plain (chapter 3), the camp (1), under Troy's wall (4), the river (9). */
+  async ground() {
+    for (const [day, name] of [[3, 'plain'], [1, 'camp'], [4, 'walls'], [9, 'river']]) {
+      await start(day, 0, 30);
+      await ev(() => {
+        const g = window.__game;
+        g.ctx.player.pitch = -0.42;
+        g.step(3);
+      });
+      await shot(`ground-${name}`);
+    }
+  },
+  /** Faces at a fighting distance: the named men in a rank four paces off (crop the heads to judge them). */
+  async faces() {
+    await start(3, 0, 30);
+    await ev(() => {
+      const g = window.__game, p = g.ctx.player;
+      const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+      ['hector', 'paris', 'trojan', 'trojanLord', 'rhesus'].forEach((k, i) => g.spawn(k, p.pos.x + fx * 3.4 + fz * (i - 2) * 0.95, p.pos.z + fz * 3.4 - fx * (i - 2) * 0.95));
+      g.step(6);
+    });
+    await shot('faces');
   },
   async moon() {
     await start(12, 0, 30);

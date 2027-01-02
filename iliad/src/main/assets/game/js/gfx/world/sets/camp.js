@@ -51,7 +51,8 @@ export function build(api) {
       const n = 0.5 + 0.5 * kit.N.noise2(x * 0.17, z * 0.17);
       const sand = Math.min(1, Math.max(0, (x + 1) / 7));
       const lane = Math.max(0, 1 - Math.abs(x - COURSE_X) / 1.6) * (z < START_Z + 2 && z > POST_Z - 2 ? 0.6 : 0);
-      return [0.5 + 0.28 * sand + 0.05 * n + 0.1 * lane, 0.47 + 0.22 * sand + 0.04 * n + 0.08 * lane, 0.3 + 0.2 * sand + 0.06 * lane];
+      // a camp nine years old: more bare earth than grass, and no one path through it
+      return kit.turf(x, z, [0.5 + 0.28 * sand + 0.05 * n + 0.1 * lane, 0.47 + 0.22 * sand + 0.04 * n + 0.08 * lane, 0.3 + 0.2 * sand + 0.06 * lane], { path: 0, worn: 1.25 });
     },
   });
 

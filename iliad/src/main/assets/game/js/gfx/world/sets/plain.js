@@ -36,7 +36,7 @@ export function build(api) {
     c: (x, y, z) => {
       const n = 0.5 + 0.5 * kit.N.noise2(x * 0.13, z * 0.13);
       const m = 0.5 + 0.5 * kit.N.noise2(x * 0.5 + 9, z * 0.5);
-      return [0.46 + 0.1 * n + 0.04 * m, 0.44 + 0.08 * n, 0.27 + 0.05 * n];
+      return kit.turf(x, z, [0.46 + 0.1 * n + 0.04 * m, 0.44 + 0.08 * n, 0.27 + 0.05 * n]);
     },
   });
 
