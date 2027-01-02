@@ -192,29 +192,38 @@ jobs:
             IliadHeroes.apk
 
       # Published after the APKs, so the app never sees a manifest for an APK that isn't up yet.
-      - name: Publish Thermopylae update manifest
+      # With the gh CLI, one file at a time and retried: the release action replacing several
+      # files at once has left one out more than once, and a missing manifest stops updates.
+      - name: Publish the update manifests
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest-${{ github.ref_name }}
-          prerelease: false
-          make_latest: true
-          files: |
-            thermopylae-update.json
-            odyssey-update.json
-            iliad-update.json
-            iliad-heroes-update.json
-
-      # The first Iliad builds came from the ccr-iliad branch, so phones that installed them ask
-      # latest-ccr-iliad for updates. Builds from master also leave their Iliad manifests there,
-      # pointing at master's APKs; once a phone installs one of those it asks latest-master.
-      - name: Bridge Iliad updates for phones still on the ccr-iliad channel
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name == 'master'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest-ccr-iliad
-          prerelease: false
-          make_latest: false
-          files: |
-            iliad-update.json
-            iliad-heroes-update.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: latest-${{ github.ref_name }}
+        run: |
+          put() { # put <tag> <file>: upload, replacing any older copy; three tries
+            for try in 1 2 3; do
+              if gh release upload "$1" "$2" --clobber --repo "$GITHUB_REPOSITORY"; then return 0; fi
+              echo "::warning::upload of $2 to $1 failed (try $try)"; sleep $((try * 5))
+            done
+            return 1
+          }
+          # (the list goes through a variable: grep -q closing a pipe early would fail it under pipefail)
+          has() { local names; names="$(gh release view "$1" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"; grep -qx "$2" <<<"$names"; }
+          # an APK the release step left out goes up first
+          for apk in RoccosQuest.apk Thermopylae.apk Odyssey.apk Iliad.apk IliadHeroes.apk; do
+            has "$TAG" "$apk" || put "$TAG" "$apk"
+          done
+          for f in thermopylae-update.json odyssey-update.json iliad-update.json iliad-heroes-update.json; do
+            put "$TAG" "$f"
+          done
+          # The first Iliad builds came from the ccr-iliad branch, so phones that installed them
+          # ask latest-ccr-iliad for updates. Builds from master also leave their Iliad manifests
+          # there, pointing at master's APKs; once a phone installs one of those it asks latest-master.
+          if [ "$GITHUB_REF_NAME" = master ]; then
+            put latest-ccr-iliad iliad-update.json
+            put latest-ccr-iliad iliad-heroes-update.json
+          fi
+          # every file must be there, or the run fails where it can be seen
+          for f in RoccosQuest.apk Thermopylae.apk Odyssey.apk Iliad.apk IliadHeroes.apk thermopylae-update.json odyssey-update.json iliad-update.json iliad-heroes-update.json; do
+            has "$TAG" "$f" || { echo "::error::$f is missing from $TAG"; exit 1; }
+          done
