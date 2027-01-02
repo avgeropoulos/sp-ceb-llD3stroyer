@@ -73,6 +73,7 @@ DELIVERY = {
     'scamanderSpeaks': 'command', 'riverFight': 'command', 'racePray': 'command',
     'myrmidonsForm': 'shout', 'achillesOath': 'command', 'achillesHector': 'command', 'dogEscaped': 'command',
     'achillesAnswer': 'command', 'hectorChallenge': 'command',
+    'dioPrays': 'command', 'apolloWarns': 'command', 'athenaStrike': 'shout',
 }
 
 

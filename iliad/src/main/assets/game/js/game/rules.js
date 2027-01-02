@@ -91,6 +91,10 @@ export const ENEMIES = {
   hector: { hp: 560, guard: 0.55, damage: 22, windup: 0.75, interval: [2.2, 3.2], walk: 1.5, run: 2.9, reach: 2.5, attackClip: 'thrust', heavy: true, boss: true, unblockableEvery: 3 },
   // Paris: fair to look at, no match for Menelaus (Il. 3.43-45, 3.346-380)
   paris: { hp: 420, guard: 0.4, damage: 15, windup: 0.85, interval: [2.6, 3.8], walk: 1.45, run: 2.8, reach: 2.4, attackClip: 'thrust' },
+  // Ares against Diomedes (Il. 5.846-863): a god, whom only an opening wounds (story.js sets
+  // actor.woundGate; ai.js woundOpens). Slow, heavy blows, a charge, and a longer reel from the bash.
+  ares: { hp: 900, guard: 0.9, damage: 16, windup: 1.0, interval: [2.4, 3.4], walk: 1.4, run: 2.7, reach: 2.9, attackClip: 'thrust', heavy: true, boss: true, charge: true, unblockableEvery: 4, bashStagger: 0.9 },
+  aphrodite: { hp: 999, guard: 0, damage: 0, walk: 1.2, run: 2.6 },
   agamemnon: { hp: 260, guard: 0.6, damage: 30, windup: 0.65, interval: [1.8, 2.8], walk: 1.4, run: 2.9, reach: 2.6, attackClip: 'thrust' },
   thetis: { hp: 999, guard: 0, damage: 0, walk: 1.0, run: 2.0 },
   patroclus: { hp: 220, guard: 0.6, damage: 34, windup: 0.6, interval: [1.6, 2.4], walk: 1.5, run: 3.2, reach: 2.7, attackClip: 'thrust' },

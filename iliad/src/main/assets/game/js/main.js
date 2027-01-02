@@ -76,7 +76,7 @@ const PROBE_KINDS = [
   'achilles', 'odysseus', 'ajax', 'menelaus', 'diomedes', 'antilochus', 'hector', 'paris',
   'thracian', 'rhesus', 'dolon', 'lycaon', 'thersites',
   'achaean', 'myrmidon', 'trojan', 'trojanLord', 'trojanArcher', 'agamemnon', 'thetis',
-  'patroclus', 'priam', 'andromache', 'nurse', 'herald',
+  'patroclus', 'priam', 'andromache', 'nurse', 'herald', 'ares', 'aphrodite',
   'trojanShield', 'trojanSkirmisher',
 ];
 const PROBE_PROPS = ['dory', 'arrow', 'persianSpear', 'sagaris'];

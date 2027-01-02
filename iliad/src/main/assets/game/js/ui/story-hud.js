@@ -210,6 +210,37 @@ export function createStoryHud(ctx) {
           fx.steam && fx.steam(at, 2.5);
         }
         break;
+      case 'unveil':
+        // Athena takes the mist from his eyes (5.127-128): a grey veil that clears
+        doFlash('rgba(214,220,230,0.92)');
+        feel('aegis');
+        break;
+      case 'ichor':
+        // the blood of a god (5.339-342): a bright spatter, gold not red
+        doFlash('rgba(255,236,170,0.5)');
+        if (fx && at) fx.sparks && fx.sparks(at, { x: 0, y: 1, z: 0 }, 2.2);
+        fx && fx.shake(0.45, 0.35);
+        feel('snatch');
+        break;
+      case 'bellow':
+        // wounded Ares roars like nine or ten thousand men (5.859-861): the ground shakes, the light goes red
+        fx && fx.shake(1.1, 1.0);
+        feel('cyclopsRoar');
+        doFlash('rgba(150,24,16,0.55)');
+        if (fx && at) fx.dust(at, 2.5);
+        if (ctx.audio && ctx.audio.play) {
+          ctx.audio.play('warcry', { volume: 1, rate: 0.55, prio: 6 });
+          ctx.audio.play('thunder', { volume: 0.7, rate: 0.8, prio: 5 });
+        }
+        break;
+      case 'cloud':
+        // a god goes up in a dark cloud (Apollo with Aeneas, 5.344-345; Ares, 5.864-867)
+        doFlash('rgba(34,28,40,0.8)');
+        if (fx && at) {
+          fx.dust(at, 3.5);
+          fx.steam && fx.steam(at, 3);
+        }
+        break;
       case 'fire':
         // Hephaestus' fire on the river (21.342-355)
         fx && fx.shake(0.5, 0.6);

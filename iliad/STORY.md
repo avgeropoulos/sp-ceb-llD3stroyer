@@ -10,7 +10,7 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 
 ## Chapters (Homer's order)
 
-★ playable, ☐ told on the war map. Achilles has five chapters, Odysseus four, Menelaus, Hector and Priam one each.
+★ playable, ☐ told on the war map. Achilles has five chapters, Odysseus four, Menelaus, Diomedes, Hector and Priam one each.
 
 | # | Chapter | Book | Hero | Scene | Task |
 |---|---------|------|------|-------|------|
@@ -20,24 +20,26 @@ The engine is the Odyssey's (three.js in a WebView; `game/story.js` runs each ch
 | 2 | ★ Thersites | 2 | Odysseus | `camp` | Turn the army back from the ships; silence Thersites. |
 | ☐ | The oaths | 3 | | map | Paris calls out the best of the Achaeans; Hector shames him; he offers to fight Menelaus alone for Helen. |
 | 3 | ★ The Duel | 3–4 | Menelaus | `plain` | Between the two armies: Paris' spear on your shield, then your own throw; the sword breaks on his helmet; drag him by the crest until Aphrodite takes him in a mist. Pandarus' arrow breaks the truce, and the battle begins. Checkpoint: the truce. |
-| ☐ | Inside the walls | 5–6 | | map | Diomedes wounds the gods; Hector goes up into the city to have Athena prayed to; Andromache has run to the wall. |
-| 4 | ★ Farewell | 6–7 | Hector | `walls`, then `plain` at dusk | Andromache and the nurse meet you at the Scaean gate; the boy cries at your crest: take off your helmet, hold him, pray for him. Then the duel with Ajax: six blows past the tower shield before nightfall (or not: the heralds part you either way), and the gifts. Checkpoint: the duel. |
+| ☐ | The battle joined | 4 | | map | The armies meet like two rivers in flood; Ares drives on the Trojans, Athena the Achaeans. |
+| 4 | ★ Diomedes | 5 | Diomedes | `plain`, noon | Break the Trojan front in the haze. Pandarus' arrow wounds you; Athena heals you, fills your fury and lifts the mist, and from then on the gods are marked with a halo and a shaft of light. Kill Pandarus; fight Aeneas until the stone brings him down; Aphrodite shields him: strike the goddess (slow motion), she flees in mist and Apollo takes Aeneas in a dark cloud. Then Ares comes beside Hector: give ground to your own line with your face to him (turn your back and he runs you down), Athena comes to your side and puts on the cap of Hades, and the boss: Ares, whom only an opening wounds (`actor.woundGate`): any blow while he reels from a perfect block or a bash, or a blow that passes a guard by itself (the overhead cut, a hard thrust, a thrown spear), after which he guards against the like for a moment. Four such blows to a wound, three wounds, a bellow at each that throws you back, and he fights harder after each; he goes up in a dark cloud. Checkpoint: Ares. |
+| ☐ | Inside the walls | 6 | | map | Glaucus and Diomedes trade armour; Hector goes up into the city to have Athena prayed to; Andromache has run to the wall. |
+| 5 | ★ Farewell | 6–7 | Hector | `walls`, then `plain` at dusk | Andromache and the nurse meet you at the Scaean gate; the boy cries at your crest: take off your helmet, hold him, pray for him. Then the duel with Ajax: six blows past the tower shield before nightfall (or not: the heralds part you either way), and the gifts. Checkpoint: the duel. |
 | ☐ | Ten thousand fires | 8–10 | | map | |
-| 5 | ★ The Night Raid | 10 | Odysseus | `plain`, moonlit | Dolon, the Thracians, the horses of Rhesus. |
+| 6 | ★ The Night Raid | 10 | Odysseus | `plain`, moonlit | Dolon, the Thracians, the horses of Rhesus. |
 | ☐ | Dawn on the plain | 11 | | map | |
-| 6 | ★ Odysseus Alone | 11 | Odysseus | `plain` | Surrounded; Socus; Ajax comes. |
+| 7 | ★ Odysseus Alone | 11 | Odysseus | `plain` | Surrounded; Socus; Ajax comes. |
 | ☐ | The ships burn | 12–18 | | map | |
-| 7 | ★ The Trench | 18 | Achilles | `camp`, dusk | Unarmed, the aegis and the golden flame on him: three war cries; Patroclus brought out. |
+| 8 | ★ The Trench | 18 | Achilles | `camp`, dusk | Unarmed, the aegis and the golden flame on him: three war cries; Patroclus brought out. |
 | ☐ | The shield | 18–19 | | map | The arms of Hephaestus, the arming, Xanthus. |
-| 8 | ★ Achilles Returns | 20 | Achilles | `plain` | With four Myrmidons and a full wrath meter: Iphition; Aeneas, whom Poseidon lifts away in a mist; Polydorus; Hector, whom Apollo hides in mist ("Dog, you have escaped death again"); the rout. Checkpoint: Hector. |
+| 9 | ★ Achilles Returns | 20 | Achilles | `plain` | With four Myrmidons and a full wrath meter: Iphition; Aeneas, whom Poseidon lifts away in a mist; Polydorus; Hector, whom Apollo hides in mist ("Dog, you have escaped death again"); the rout. Checkpoint: Hector. |
 | ☐ | To the ford | 20 | | map | |
-| 9 | ★ The River | 21 | Achilles | `river` | Lycaon, Asteropaeus, the flood, Hephaestus' fire. |
+| 10 | ★ The River | 21 | Achilles | `river` | Lycaon, Asteropaeus, the flood, Hephaestus' fire. |
 | ☐ | To the walls | 21–22 | | map | |
-| 10 | ★ Hector | 22 | Achilles | `walls` | The chase, Deiphobus, the duel. |
+| 11 | ★ Hector | 22 | Achilles | `walls` | The chase, Deiphobus, the duel. |
 | ☐ | The pyre | 23 | | map | |
-| 11 | ★ The Games | 23 | Odysseus | `camp` | The footrace. |
+| 12 | ★ The Games | 23 | Odysseus | `camp` | The footrace. |
 | ☐ | The anger of Achilles | 24 | | map | He drags Hector round the tomb; Zeus sends Thetis to him and Iris to Priam; the ransom is loaded. |
-| 12 | ★ The Ransom | 24 | Priam | `plain`, then `camp`, moonlit | Priam is unarmed (`loadout.noAttack`). Follow Hermes past the watch: away from him the sentries see you in their torchlight, and an alarm fills; stand still while the watch goes by. He puts the guards to sleep and opens the gate; kneel to Achilles; go to your son on the wagon; the truce. Checkpoint: the hut. |
+| 13 | ★ The Ransom | 24 | Priam | `plain`, then `camp`, moonlit | Priam is unarmed (`loadout.noAttack`). Follow Hermes past the watch: away from him the sentries see you in their torchlight, and an alarm fills; stand still while the watch goes by. He puts the guards to sleep and opens the gate; kneel to Achilles; go to your son on the wagon; the truce. Checkpoint: the hut. |
 | ☐ | The burial of Hector | 24 | | map | Cassandra, Helen, the pyre: the end of the poem. |
 
 ## Adding chapters
@@ -92,11 +94,21 @@ finds and frescoes of that time, not the vase painters of 500 years later:
   props `astyanax` and `helmet` (`characters.createProp`); Hector's variant `bareHead` while
   `story.bareHead`, which also takes the helmet view off in first person.
 
+- **Diomedes:** kinds `ares` (a head taller than Ajax, bronze from head to foot, a dark cloak, a longer
+  spear; 5.592-595) and `aphrodite` (the shining robe, a golden girdle, nothing in her hands; 5.311-317).
+  Pandarus is a `trojanArcher` and Aeneas a `trojanLord` by name. A god is marked by light, not by dress
+  (`story.js` `godMark`), and only once Athena has lifted the mist (`battleMist`: the scene's fog).
+
 - **The Ransom:** kind `priam`: white hair, a king's band and robe under a dark cloak, nothing in his
   hands. He kneels while `player.kneeling` (clip `kneel`; in first person the eye sinks).
 
 A hero with `loadout.noAttack` strikes no one: every blow, throw, draw and rage is ignored, he raises no
 guard, and the buttons for them go (`ctl-noattack`).
+
+A foe with `actor.woundGate` set (Ares) is wounded only through an opening (`ai.js` `woundOpens`):
+1 lets in the blows that pass a guard by themselves (the overhead cut, a thrust past 0.8 power, a
+thrown spear) or land while he reels; 3 only those that land while he reels; 2 nothing. Only a bash
+or a perfect block makes such a foe reel. It is 0 for everyone unless a chapter sets it.
 
 A chapter that fights toward the ships (+Z) sets `player.front = Math.PI`: the lock-on and a recenter
 turn that way, and foes take their places on that side.
@@ -145,3 +157,6 @@ Details, timings and adding a speaker: `tools/voice/README.md`.
 - `tests/unit/iliad-story.test.mjs`: chapter data, lines, map, the two build files.
 - `tests/e2e/iliad-campaign.mjs [first|third]`: a bot plays every chapter to its end.
 - `tests/e2e/iliad-gamepad.mjs`: the controller through menus and a fight in third person.
+- `tests/e2e/iliad-diomedes.mjs shots|pad|pad-casual|pad-mash|pad-thrust [first|third]`: pictures of each moment of
+  Diomedes' chapter; the fight with Ares through the controller hooks without god mode (with perfect
+  blocks, with none, with plain cuts only, with thrusts only).

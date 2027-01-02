@@ -18,6 +18,8 @@ export const CHAPTER_KEYS = Object.freeze([
   'thersitesTime', // thersites: s from "Silence Thersites" to the blow, his warning line not counted
   'spearCaught', // duel: 1 if Paris' spear was taken on the shield
   'parisSpeared', // duel: 1 if the throw at Paris struck him
+  'backTurned', // diomedes: 1 if he turned his back on Ares while he gave ground
+  'aresParries', // diomedes: blows that wounded Ares just after a perfect block of his
   'ajaxHits', // farewell: blows landed on Ajax before nightfall, past his shield
   'dolonGap', // dolon: m Dolon still had to run to the Trojan watch when he was caught
   'rhesusAsleep', // dolon: 1 if Rhesus died in his sleep
@@ -47,6 +49,7 @@ export const TRIALS = Object.freeze({
   quarrel: Object.freeze([WON, t('still', 'Stand still for Athena at the first try', 'stillBreaks', '==', 0), t('quick', 'Finish within 3:00', 'time', '<=', 180)]),
   thersites: Object.freeze([WON, t('ships', 'No runner reaches the ships', 'shipsLost', '==', 0), t('sceptre', 'Strike Thersites within 20 s', 'thersitesTime', '<=', 20)]),
   duel: Object.freeze([WON, t('shield', 'Catch Paris\' spear on your shield', 'spearCaught', '==', 1), t('throw', 'Strike Paris with your thrown spear', 'parisSpeared', '==', 1)]),
+  diomedes: Object.freeze([WON, t('facing', 'Give ground without turning your back', 'backTurned', '==', 0), t('parry', 'Wound Ares after a perfect block', 'aresParries', '>=', 1)]),
   farewell: Object.freeze([WON, t('blows', 'Land six blows on Ajax before nightfall', 'ajaxHits', '>=', 6), t('blocks', 'Two perfect blocks', 'perfects', '>=', 2)]),
   dolon: Object.freeze([WON, t('dolon', 'Catch Dolon 20 m short of the Trojan watch', 'dolonGap', '>=', 20), t('rhesus', 'Kill Rhesus before the camp wakes', 'rhesusAsleep', '==', 1)]),
   alone: Object.freeze([WON, t('hurt', 'Lose no more than 40% of your health', 'hpLostPct', '<=', 40), t('blocks', 'Three perfect blocks', 'perfects', '>=', 3)]),
@@ -60,10 +63,10 @@ export const TRIALS = Object.freeze({
 
 /**
  * Par times in s for the Speed of Achilles medal. First guesses, to be set by playtest: the e2e
- * campaign bot (tests/e2e/iliad-campaign.mjs, god mode, no detours) took 140, 98, 151, 203, 172, 161,
- * 79, 158, 127, 167, 51 and 193 s, a floor no player beats by much.
+ * campaign bot (tests/e2e/iliad-campaign.mjs, god mode, no detours) took 140, 98, 151, 199, 203, 172,
+ * 161, 79, 158, 127, 167, 51 and 193 s, a floor no player beats by much.
  */
-export const PAR = Object.freeze({ quarrel: 150, thersites: 115, duel: 185, farewell: 250, dolon: 210, alone: 190, trench: 100, returns: 220, river: 190, hector: 210, games: 60, priam: 215 });
+export const PAR = Object.freeze({ quarrel: 150, thersites: 115, duel: 185, diomedes: 240, farewell: 250, dolon: 210, alone: 190, trench: 100, returns: 220, river: 190, hector: 210, games: 60, priam: 215 });
 
 /** The named medals: test(stats, chapterId). */
 export const MEDALS = Object.freeze([

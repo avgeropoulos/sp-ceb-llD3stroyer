@@ -27,7 +27,7 @@ const HEIGHTS = {
   telemachus: 1.76, herdsman: 1.74, laertes: 1.7, circe: 1.7, hermes: 1.8, athena: 1.9, tiresias: 1.78,
   lotophage: 1.74, irus: 1.92, phaeacian: 1.78, kinsman: 1.8, eupeithes: 1.84, scyllaHead: 1.2,
   achilles: 1.86, odysseus: 1.76, ajax: 1.98, menelaus: 1.82, diomedes: 1.84, antilochus: 1.8, hector: 1.9, paris: 1.82,
-  thracian: 1.76, rhesus: 1.95, achaean: 1.78, myrmidon: 1.8, agamemnon: 1.84, thetis: 1.74, trojan: 1.76, trojanLord: 1.86, trojanArcher: 1.74, trojanShield: 1.8, trojanSkirmisher: 1.74, andromache: 1.68, nurse: 1.64, herald: 1.76, dolon: 1.72, lycaon: 1.74, thersites: 1.66,
+  thracian: 1.76, rhesus: 1.95, achaean: 1.78, myrmidon: 1.8, agamemnon: 1.84, thetis: 1.74, trojan: 1.76, trojanLord: 1.86, trojanArcher: 1.74, trojanShield: 1.8, trojanSkirmisher: 1.74, andromache: 1.68, nurse: 1.64, herald: 1.76, ares: 2.12, aphrodite: 1.74, dolon: 1.72, lycaon: 1.74, thersites: 1.66,
 };
 const DEG = Math.PI / 180;
 
@@ -133,6 +133,22 @@ export function guardSucceeds(hit, stats, front, disabled, blockChance, rng) {
   if (!front) return false;
   if (stats && stats.wall === true) return true;
   return blockChance > 0 && rng.chance(blockChance);
+}
+
+/**
+ * actor.woundGate (0 unless the story sets it: Ares, Il. 5.846-863): does a blow find an opening?
+ * Only the player's, and only one that gets past a guard by itself (the overhead D cut, a thrust
+ * past 0.8 power, a guard-breaking combo, an execution, a thrown spear: hit.ignoreGuard), a
+ * critical one, or any blow while he reels (`disabled`: staggered by a perfect block or a bash,
+ * the only two things that stagger him: takeHit). The bash itself and a bleed never wound. Gate 2 is shut: nothing wounds. Gate 3: he is
+ * on his guard against the blows that pass it, and only a blow while he reels wounds.
+ */
+export function woundOpens(hit, disabled, gate = 1) {
+  if (gate === 2 || !hit || hit.byPlayer !== true) return false;
+  const kind = hit.kind || 'melee';
+  if (kind === 'bash' || kind === 'bleed' || kind === 'parry') return false;
+  if (disabled === true) return true;
+  return gate === 1 && (hit.ignoreGuard === true || hit.critical === true);
 }
 
 /** stats.unblockableEvery: the n-th player-targeted attack (1-based) is unblockable when n is a multiple of it. */
@@ -320,6 +336,7 @@ export function createAI(ctx) {
       this.guardOn = false;
       this.getup = false;
       this.cheered = false;
+      this.woundGate = 0;       // 1: only an opening wounds him (woundOpens); 2: nothing does; 3: only while he reels. Ares (story.js)
       this.protected = false;   // never falls below 1 hp: Leonidas, until his scripted fall; Paris in the duel (story.js)
       this.keepCorpse = false;
       this.removeMe = false;
@@ -696,8 +713,22 @@ export function createAI(ctx) {
     // §7 Enemy guard.
     const disabled = a.state === 'stagger' || a.state === 'knockdown';
     const front = Math.sin(a.facing) * -dx + Math.cos(a.facing) * -dz > 0.5;
-    const guarded = guardSucceeds(hit, a.stats, front, disabled, a.blockChance, ctx.rng);
-    const dmg = Math.max(0, (hit.damage || 0) * (guarded ? GUARDED_MUL : 1));
+    let guarded = guardSucceeds(hit, a.stats, front, disabled, a.blockChance, ctx.rng);
+    let dmg = Math.max(0, (hit.damage || 0) * (guarded ? GUARDED_MUL : 1));
+    // A god (woundGate): a blow that finds no opening is turned, and does no harm at all. (The bash
+    // and the parry that make the opening are not "guarded": they do what they are for.) And only
+    // those two make him reel: no combo's shove, no stagger from the rage or a thrown spear.
+    if (a.woundGate > 0) {
+      if (!woundOpens(hit, disabled, a.woundGate)) {
+        guarded = kind !== 'bash' && kind !== 'parry' && kind !== 'bleed';
+        dmg = 0;
+      }
+      if (kind !== 'bash' && kind !== 'parry') {
+        stagger = 0;
+        knock = 0;
+        knockdown = false;
+      }
+    }
     res.damage = dmg;
     res.guarded = guarded;
     const flinchK = clamp(dmg / 30, guarded ? 0.15 : 0.3, 1) * (hit.critical ? 1.3 : 1);

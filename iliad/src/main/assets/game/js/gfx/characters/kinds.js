@@ -74,6 +74,10 @@ export const KINDS = {
   hector: { height: 1.9, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
   // Paris, a leopard skin on his shoulders and his bow at his hip (Il. 3.16-19)
   paris: { height: 1.82, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'persian', chest: 0.74, head: 0.93 },
+  // The gods on the plain in Book V: Ares "of the bronze", huge (Il. 5.592-595, 5.859-861), and
+  // golden Aphrodite in her shining robe, unarmed (5.311-317)
+  ares: { height: 2.12, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'hoplite', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
+  aphrodite: { height: 1.74, weapon: null, shield: null, attackClip: null, style: 'goddess', team: 'neutral', female: true, chest: 0.75, head: 0.93 },
   // Trojans and their allies, in Odyssey dress
   thracian: { height: 1.76, weapon: 'dory', shield: 'aspis', attackClip: 'thrust', style: 'levy', team: 'persian', chest: 0.74, head: 0.93 },
   rhesus: { height: 1.95, weapon: 'xiphos', shield: null, attackClip: 'axe', style: 'captain', team: 'persian', heavy: true, chest: 0.74, head: 0.93 },
@@ -107,7 +111,7 @@ export const BASE_KIND = Object.freeze({
   telemachus: 'spartan', herdsman: 'spartan', laertes: 'spartan', athena: 'spartan', kinsman: 'levy', eupeithes: 'captain',
   irus: 'levy', circe: 'immortal',
   achilles: 'spartan', odysseus: 'spartan', ajax: 'spartan', menelaus: 'spartan', diomedes: 'spartan', antilochus: 'spartan',
-  hector: 'captain', paris: 'levy', thracian: 'levy',
+  hector: 'captain', paris: 'levy', thracian: 'levy', ares: 'captain', aphrodite: 'helot',
   agamemnon: 'spartan', thetis: 'circe', achaean: 'spartan', myrmidon: 'spartan', trojan: 'levy', trojanLord: 'captain', trojanArcher: 'archer', trojanShield: 'levy', trojanSkirmisher: 'levy', rhesus: 'captain', dolon: 'levy', lycaon: 'helot', thersites: 'levy', scyllaHead: 'captain', hermes: 'helot', tiresias: 'helot', lotophage: 'helot', phaeacian: 'helot',
   patroclus: 'spartan', priam: 'spartan', andromache: 'helot', nurse: 'helot', herald: 'helot',
 });
@@ -943,6 +947,8 @@ export const HERO_LOOKS = Object.freeze({
   // Paris: beardless and fair, the leopard skin (3.17), his brother Lycaon's corslet (3.332-333),
   // the horsehair crest Menelaus drags him by (3.337, 3.369), the bow in its case at his hip
   paris: { head: 'conical', crest: 'horsehair', trunk: 'scaleGold', chiton: 'mycKilt', cloak: 'leopard', shield: 'vase', shieldTile: 'oxhideRed', bowCase: true, face: 'faceY', beard: null, shoulders: 1.0, bulk: 0.98, greaves: true },
+  // Ares: bronze from head to foot, a dark cloak, the round shield, a spear longer than a man's (5.594)
+  ares: { head: 'conical', crest: 'horsehair', trunk: 'dendra', plates: 'bronzeBright', chiton: 'crimson', cloak: 'feltDark', shield: 'vase', shieldTile: 'oxhideRed', spear: 3.0, face: 'faceG', beard: 'greek', shoulders: 1.16, bulk: 1.16, greaves: true },
   // Patroclus arms in Achilles' greaves, corslet and shield (16.130-139), but not the Pelian ash
   // spear, which no other Achaean could wield (16.140-144): his own spear, a plain bronze crest
   patroclus: { head: 'conical', crest: 'bronze', trunk: 'dendra', plates: 'bronzeBright', chiton: 'mycKilt', cloak: 'crimson', shield: 'achilles', face: 'faceY', beard: 'greek', shoulders: 1.04, bulk: 1.02, greaves: true },
@@ -986,7 +992,7 @@ function heroVariant(kind, H, opts) {
         if (L.bowCase) quiverAtHip(c, true);
         heroShield(c, L);
         if (weapon === 'xiphos') xiphos(c);
-        else bronzeSpear(c, { length: kind === 'achilles' ? 2.9 : 2.6, grip: 1.05 });
+        else bronzeSpear(c, { length: L.spear || (kind === 'achilles' ? 2.9 : 2.6), grip: 1.05 });
       },
     },
   };
@@ -1029,6 +1035,27 @@ function trojanWoman(kind, H) {
         skirt(c, robe, 1.06, 0.03, 0.165, 0.3, { thick: 0.008, flare: 0.22, depth: 0.82 });
         overfold(c, robe, 1.37, 1.02);
         band(c, lady ? 'gold' : 'leatherDark', 1.04, 1.07, 0.142, 0.1, 0.0, B.spine, { extra: { boneFn: c.torsoBone } });
+      },
+    },
+  };
+}
+
+/** Aphrodite (Il. 5.311-317, 5.338): a shining robe the Graces made, a golden girdle and circlet, nothing in her hands. */
+function aphroditeVariant(kind, H) {
+  return {
+    key: kind,
+    spec: {
+      kind, H, shoulders: 0.88, hips: 1.02, bulk: 0.9, female: true,
+      tiles: { hips: 'peplosW', trunk: 'peplosW', skin: 'skinF', sleeve: 'peplosW', thigh: 'skinF', shin: 'skinF', foot: 'skinF', neck: 'skinF' },
+      sleeve: 'short', style: 'goddess', right: null, left: null, weaponLen: null,
+      head: (c) => {
+        buildHead(c, { face: 'faceF', beard: null, hair: 'female', ears: false, fine: true });
+        circlet(c, 'gold', { y: 0.118, h: 0.02, k: 1.08 });
+      },
+      kit: (c) => {
+        skirt(c, 'peplosW', 1.06, 0.03, 0.165, 0.3, { thick: 0.008, flare: 0.22, depth: 0.82 });
+        overfold(c, 'peplosW', 1.37, 1.02);
+        band(c, 'gold', 1.03, 1.075, 0.144, 0.102, 0.0, B.spine, { extra: { boneFn: c.torsoBone } });
       },
     },
   };
@@ -1252,6 +1279,7 @@ export function variantFor(kind, opts, seed) {
   if (HERO_LOOKS[kind]) return heroVariant(kind, H, opts);
   if (kind === 'andromache' || kind === 'nurse') return trojanWoman(kind, H);
   if (kind === 'herald') return heraldVariant(kind, H, opts);
+  if (kind === 'aphrodite') return aphroditeVariant(kind, H);
   if (kind === 'priam') return priamVariant(kind, H);
   if (kind === 'achaean' || kind === 'myrmidon') return achaeanVariant(kind, H, r, opts);
   if (kind === 'trojan' || kind === 'trojanLord') return trojanVariant(kind, H, r, opts, kind === 'trojanLord' ? 'lord' : r(4) < 0.22 ? 'heavy' : 'levy');
