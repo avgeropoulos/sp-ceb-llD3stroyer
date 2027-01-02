@@ -11,6 +11,7 @@ import { LOG_KEY, BACKUP_KEYS, encodeBackup, decodeBackup } from '../game/saves.
 
 const chapterTitle = (n) => (CHAPTERS[clamp(n | 0, 1, CHAPTERS.length) - 1] || CHAPTERS[0]).title;
 import { HILT_RELEASED, effectiveGrip, appOrientation, sensitivityKey, flipKeys } from '../core/grip.js';
+import { probeVerdict } from '../core/motionctl.js';
 import { SENSITIVITY_MIN, SENSITIVITY_MAX } from '../motion/gestures.js';
 
 /** Roman numerals to XXIV: one per book of the Iliad, enough for a chapter of each. */
@@ -49,6 +50,7 @@ export const TEXT = Object.freeze({
   victory2: 'tamer of horses.',
   victoryCite: 'Iliad 24.804',
   noMotion: 'This device did not report a gyroscope, or motion access was refused. You will fight with touch controls.',
+  motionLost: 'The motion sensor sent nothing for three seconds, so the view could not turn. The fight is paused, and you will go on with touch controls.',
   motionOn: 'Motion controls are on. Visit the Palaestra to calibrate your swing.',
   hiltOn: 'Hilt grip on. The Palaestra teaches it in a few minutes.',
   rotate: 'Hold the phone upright for the hilt grip',
@@ -81,7 +83,7 @@ export const FIELDS = [
   { tab: 'controls', key: 'control', type: 'seg', label: 'Controls', options: [['motion', 'Motion'], ['touch', 'Touch'], ['buttons', 'Buttons']] },
   { tab: 'controls', key: 'grip', type: 'seg', label: 'Grip', hint: 'Motion: how you hold the phone', options: [['hilt', 'Hilt (upright)'], ['window', 'Window (sideways)']], motionOnly: true },
   { tab: 'controls', key: 'sensitivity', type: 'range', label: 'Sensitivity', hint: 'Motion: higher lets gentler swings count', min: SENSITIVITY_MIN, max: SENSITIVITY_MAX, step: 0.05, fmt: (v) => `${v.toFixed(2)}×`, motionOnly: true, keyOf: sensitivityKey },
-  { tab: 'controls', key: 'gyroLook', type: 'toggle', label: 'Gyro look', hint: 'Motion: turn your body to turn the view', hintHilt: 'Hilt grip: the view locks onto your foe', motionOnly: true },
+  { tab: 'controls', key: 'gyroLook', type: 'toggle', label: 'Gyro look', hint: 'Motion: turn your body to turn the view. Off: drag a finger on the glass to turn', hintHilt: 'Hilt grip: the view locks onto your foe', motionOnly: true },
   { tab: 'controls', key: 'dragLook', type: 'toggle', label: 'Drag to look', hint: 'Buttons: drag the middle of the screen to look around', buttonsOnly: true },
   { tab: 'controls', key: 'lockAuto', type: 'toggle', label: 'Auto-turn', hint: 'Hilt grip and Buttons: turn to a foe attacking from behind', lockOnly: true },
   { tab: 'controls', key: 'motionFlipX', type: 'toggle', label: 'Swap swing left/right', hint: 'Motion: if your slashes come out mirrored', motionOnly: true, keyOf: (s) => flipKeys(s).x },
@@ -568,11 +570,11 @@ export function createMenus(ctx) {
               <div class="mn-cards">
                 ${card(DIAGRAMS.swing, 'Swing to slash', 'Swing the phone like a blade. You cut the way you swing.')}
                 ${card(DIAGRAMS.stab, 'Push to stab', 'Push it straight forward, then draw it back.')}
-                ${card(DIAGRAMS.shield, 'Thumb = shield', 'Press the glass to raise the aspis. Rest your thumb on the frame to lower it.')}
+                ${card(DIAGRAMS.shield, 'Thumb = shield', 'Press the glass on your sword hand’s side to raise the aspis. Rest your thumb on the frame to lower it.')}
                 ${card(DIAGRAMS.bash, 'Shield + push = bash', 'With the shield up, push forward to bash.')}
                 ${card(DIAGRAMS.throw, 'Overhand throw', 'Spear in hand: raise it beside your head, then throw overhand.', 'Never let go. A firm flick is enough.')}
               </div>
-              <p class="mn-note">Turn your body to look around. Alternate right and left cuts for combos.</p>
+              <p class="mn-note"><b>Walk</b> with your other thumb: the left side of the glass is a stick (the right side if you are left-handed). <b>Turn your body</b> to look around; with Gyro look off in Settings, drag a finger on the other side of the glass instead. Alternate right and left cuts for combos.</p>
             </div>
           </div>
           <div class="mn-page" data-page="touch">
@@ -637,7 +639,7 @@ export function createMenus(ctx) {
         <div class="mn-kicker mn-safe-k">Motion controls</div>
         <h2 class="mn-h">Before you take up the phone</h2>
         <ul class="mn-safe mn-safe-window">
-          <li>${DIAGRAMS.grip}<span><b>Hold it firmly</b> in your sword hand.</span></li>
+          <li>${DIAGRAMS.grip}<span><b>Hold it firmly</b> in your sword hand. Your other thumb walks, on the stick side of the glass: take it off before you swing.</span></li>
           <li>${DIAGRAMS.strap}<span><b>Use a wrist strap</b> if you have one.</span></li>
           <li>${DIAGRAMS.space}<span><b>Clear the space</b> around you: people, lamps, walls.</span></li>
           <li class="is-warn">${DIAGRAMS.hold}<span><b>Never let go when throwing.</b> A firm flick is enough.</span></li>
@@ -835,8 +837,12 @@ export function createMenus(ctx) {
         if (key === 'control' && b.dataset.v === 'motion') b.classList.toggle('is-na', motionSupported === false);
       }
     }
-    // The title's Grip segment shows only with Motion on.
-    screens.title.classList.toggle('is-motion', motion);
+    // The title's Grip segment shows only with Motion on, and (like the Settings row and How to
+    // play's grip switch) only once the hilt grip is offered: see gripOffer().
+    const offer = gripOffer();
+    screens.title.classList.toggle('is-motion', motion && offer);
+    screens.settings.classList.toggle('is-nogrip', !offer);
+    screens.howto.classList.toggle('is-nogrip', !offer);
     for (const row of screens.settings.querySelectorAll('.mn-field[data-key]')) {
       const f = FIELDS.find((x) => x.key === row.dataset.key);
       const key = fieldKey(f);
@@ -867,6 +873,10 @@ export function createMenus(ctx) {
   // ---- motion controls: (grip chooser →) safety → permission → support → fallback ----
   // The release gate, or the menus' own test hook (hilt-shots.mjs shows the chooser before release).
   const released = () => HILT_RELEASED || api.forceRelease === true;
+  // The Grip choice (title, Settings, How to play). The hilt grip cannot walk, and every chapter
+  // asks the player to, so until it is released the choice is not shown; a player whose stored
+  // grip is already the hilt keeps it, to be able to leave.
+  const gripOffer = () => released() || settings.grip === 'hilt';
   // The safety notice shows for a grip that has not been accepted yet: the window lines once, and
   // the hilt lines once more (docs-hilt-grip.md §A.6), wherever the grip first becomes effective.
   const needSafety = (grip) => !settings.safetyAccepted || (grip === 'hilt' && settings.hiltSafetyAccepted !== true);
@@ -975,9 +985,10 @@ export function createMenus(ctx) {
       .catch(() => false)
       .then((ok) => {
         probing = false;
-        if (ok) motionSupported = true;
-        else if (!needsGesture) motionSupported = false;
-        if (!ok && !needsGesture && settings.control === 'motion') {
+        // Android: the bridge's answer is final. Web: a "no" before the permission tap proves nothing.
+        const verdict = probeVerdict(!!ok, ctx.platform.kind, needsGesture);
+        if (verdict !== null) motionSupported = verdict;
+        if (verdict === false && settings.control === 'motion') {
           setSetting('control', 'touch');
           toast(TEXT.noMotion);
         }
@@ -1547,6 +1558,14 @@ export function createMenus(ctx) {
     /** The battle guard's notice (main.js): over the pause menu, a retry from the checkpoint or the title. */
     fault() {
       show('fault');
+    },
+    /**
+     * The sensor watchdog's notice (main.js pumpMotion): the fight is paused already; the control
+     * goes to touch and the no-motion notice says why, over the pause menu.
+     */
+    motionLost() {
+      setSetting('control', 'touch');
+      notice('Touch controls', TEXT.motionLost, false);
     },
     /** Test hook (hilt-shots.mjs): offer the grip chooser as if HILT_RELEASED were true. */
     forceRelease: false,

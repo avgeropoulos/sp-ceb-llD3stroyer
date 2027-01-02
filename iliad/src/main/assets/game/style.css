@@ -1155,6 +1155,9 @@ html, body {
 #controls.ctl-touch.ctl-hastouch .ctl-shield,
 #controls.ctl-touch.ctl-hastouch .ctl-bash { display: block; }
 #controls.ctl-touch.ctl-hastouch.ctl-spear .ctl-throw { display: block; }
+/* Motion, window grip: the off hand's thumb walks with the same floating stick (input.js
+   motionTouchKind). The hilt grip holds the phone in one fist and has none. */
+#controls.ctl-motion.ctl-hastouch:not(.ctl-hilt) .ctl-stick { display: block; }
 .ctl-stick {
   position: absolute;
   left: 0;
@@ -1486,6 +1489,8 @@ html, body {
   color: var(--bronze-hi);
 }
 .ctl-tip.is-shown { opacity: 1; transform: translate(-50%, 0); }
+/* The first motion fight's tip sits under the objective's line (the player needs both at once). */
+.ctl-tip.is-low { top: calc(var(--safe-t) + 108px); }
 #controls.ctl-hilt .ctl-tip { width: min(560px, 92vw); }
 
 /* --------------------------------- Agoge --------------------------------- */
@@ -1855,6 +1860,8 @@ html, body {
 .mn-ctlpick-l { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--bronze); text-shadow: var(--text-shadow); }
 /* The Grip segment joins the row when Motion is on; How to play and Settings stay a pair. */
 .mn-grippick { display: none; }
+/* Until the hilt grip is offered (menus.js gripOffer) there is no grip to choose. */
+.mn-settings.is-nogrip .mn-field[data-key='grip'], .mn-howto.is-nogrip .mn-howgrip { display: none; }
 .mn-title.is-motion .mn-grippick { display: flex; }
 .mn-title-pair { display: flex; gap: clamp(8px, 1.6vw, 14px); }
 .mn-title.is-motion .mn-title-row2, .mn-title.is-motion .mn-title-pair { gap: 10px; }
@@ -2480,6 +2487,7 @@ input[type='range']::-moz-range-thumb {
 
   /* ---- controls ---- */
   .ctl-tip { top: calc(var(--safe-t) + 76px); width: min(560px, 92vw); font-size: 14px; }
+  .ctl-tip.is-low { top: calc(var(--safe-t) + 112px); }
 
   /* ---- the Agoge: the panel at the top, under the HUD rows ---- */
   .tr-panel,

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EventBus } from './core/events.js';
 import { createRng, clamp } from './core/math.js';
 import { GRIP_IDS, DEFAULT_GRIP, effectiveGrip, appOrientation, sensitivityKey, flipKeys, migrateSettings } from './core/grip.js';
+import { MotionWatchdog } from './core/motionctl.js';
 import { createPlatform } from './platform.js';
 import { MotionFrames } from './motion/frames.js';
 import { GestureRecognizer } from './motion/gestures.js';
@@ -632,11 +633,18 @@ async function boot() {
   }
 
   // ---- Motion glue (DESIGN.md §10 step 1) ----
+  // A gyroscope that is reported but sends nothing would leave a view that never turns: after
+  // STARVE_S of a battle without one sample the fight pauses and goes on by touch (menus
+  // motionLost). Scripts that step frames by hand feed motion in bursts, so there it runs only
+  // when asked for (?watchdog=1).
+  const watchdog = new MotionWatchdog();
+  const WATCHDOG = params.has('watchdog') ? params.get('watchdog') === '1' : !MANUAL;
   function pumpMotion(dt) {
     const active = ctx.mode === 'battle' || ctx.mode === 'training';
     const fed = active && (motionWanted() || ctx.motionDemo);
     if (!fed) {
       ctx.input.phoneSettled = true;
+      watchdog.reset();
       return;
     }
     const player = ctx.player;
@@ -654,6 +662,13 @@ async function boot() {
     const keys = flipKeys(settings);
     gestures.setFlip?.(flip && !!settings[keys.x], flip && !!settings[keys.y]);
     const raw = platform.motion.poll();
+    if (!WATCHDOG || ctx.mode !== 'battle' || ctx.motionDemo || !motionWanted()) watchdog.reset();
+    else if (watchdog.step(dt, raw.length)) {
+      watchdog.reset();
+      ctx.setMode('paused');
+      if (ctx.menus.motionLost) ctx.menus.motionLost();
+      return;
+    }
     for (let i = 0; i < raw.length; i++) {
       const sample = ctx.motionFrames.process(raw[i]);
       const events = gestures.push(sample);

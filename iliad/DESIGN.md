@@ -1284,6 +1284,22 @@ too (`ctx.input.lockOn`, below).
 **Motion layout, window grip** (`#controls` covers the screen):
 * A touch raises the shield only if it starts outside the HUD buttons and outside a 12 px edge
   strip, and its contact radius is ≤ 40 px when reported.
+* **The move stick.** The campaign's chapters ask the player to walk ("Go down to the shore"), so
+  the off hand's side of the glass (the touch layout's stick zone: the left 42%, the right for a
+  left-hander) is the same floating stick (`motionTouchKind`). The first touch that starts there
+  becomes the stick; it is never a shield pointer, so a thumb resting on it raises no shield, is
+  not counted by the resting-thumb tip and is not seen by the Palaestra's grip check. Every other
+  touch is the shield as before. The hilt grip has no stick (one fist holds the phone) and cannot
+  walk: its Grip choice is not shown until `HILT_RELEASED` (menus `gripOffer`).
+* **Gyro look off**: a shield pointer dragged more than `dragStartPx` turns the view through
+  `input.dragYaw` (`dragLookPerPx`), the shield staying up; movement while the phone itself turns
+  faster than `strokeCalm` (a swing sliding the thumb) is dropped.
+* **The first-fight tip** (once, `iliad.tips.motion`), 3 s into the first motion battle and after
+  any story card: "Turn your body to look around. Your left thumb on the glass is a stick: push
+  it to walk. To play by touch instead: Pause, Settings, Controls."
+* **The sensor watchdog** (`core/motionctl.js`, main.js `pumpMotion`): a battle in which the
+  sensors deliver no sample for 3 s pauses, switches to touch and says so (menus `motionLost`).
+  On Android the title's probe takes the bridge's "no gyroscope" as final (`probeVerdict`).
 * Small corner buttons: **pause** (top-left), **weapon swap** (top-right, showing the spear
   count), and **recenter** (top-centre).
 * `contextmenu` and non-passive `touchstart` are preventDefault-ed.

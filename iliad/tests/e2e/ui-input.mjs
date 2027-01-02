@@ -296,7 +296,16 @@ try {
     const t = await touchPage('view=motion&control=motion');
     const held = async () => (await t.input()).shieldHeld;
     const [mp, mr, ms] = [await t.center('.ctl-pause'), await t.center('.ctl-recenter'), await t.center('.ctl-swap')];
-    const noTouchCtl = await t.page.evaluate(() => ['.ctl-shield', '.ctl-bash', '.ctl-stick', '.ctl-throw'].every((s) => getComputedStyle(document.querySelector(s)).display === 'none'));
+    const noTouchCtl = await t.page.evaluate(() => ['.ctl-shield', '.ctl-bash', '.ctl-throw'].every((s) => getComputedStyle(document.querySelector(s)).display === 'none'));
+    // The window grip walks with the off hand's thumb: the floating stick shows, and a thumb on its side raises no shield.
+    check('motion layout: the move stick shows (window grip)', await t.page.evaluate(() => getComputedStyle(document.querySelector('.ctl-stick')).display === 'block'));
+    await t.ptr('pointerdown', 31, 200, 260);
+    await t.ptr('pointermove', 31, 200, 204);
+    await t.step(1);
+    const walk = await t.input();
+    await t.ptr('pointerup', 31, 200, 204);
+    await t.step(1);
+    check('motion: a thumb on the stick side walks and raises no shield', walk.moveZ > 0.9 && !walk.shieldHeld && (await t.input()).moveZ === 0, JSON.stringify(walk));
     check('motion layout: pause top-left, recenter top-centre, swap top-right, no touch buttons', mp.x < 80 && mp.y < 80 && Math.abs(mr.x - 422) < 2 && mr.y < 80 && ms.x > 764 && ms.y < 80 && noTouchCtl && mp.w >= 48 && mr.w >= 48 && ms.w >= 48,
       JSON.stringify([mp, mr, ms]));
     await t.touch('touchStart', [{ x: 600, y: 220 }]);
@@ -334,6 +343,15 @@ try {
     await t.ptr('pointerup', 21, 600, 220);
     await t.step(1);
     check('motion: shield stays up while any touch holds', still && !(await held()));
+    // The first motion battle's tip (walking, turning, the way to Touch) comes first, once; the
+    // resting-thumb tip waits for it to go.
+    await t.step(60 * 4);
+    const first = await t.page.evaluate(() => {
+      const tip = document.querySelector('.ctl-tip');
+      return tip.classList.contains('is-shown') ? tip.querySelector('b').textContent : '';
+    });
+    await t.step(60 * 15);
+    check('motion: the first-fight tip shows once, then goes', first === 'Motion' && !(await t.page.evaluate(() => document.querySelector('.ctl-tip').classList.contains('is-shown'))), first);
     // Resting-thumb tip: a hold > 5 s with ≥ 3 slashes.
     await t.touch('touchStart', [{ x: 600, y: 220 }]);
     for (let i = 0; i < 3; i++) await t.page.evaluate(() => window.__ui.emit('gesture', { type: 'slash', dir: 0, power: 0.7, peak: 9, sweep: 0.5, t: 0 }));
