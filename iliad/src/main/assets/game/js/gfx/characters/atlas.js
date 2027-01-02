@@ -1811,7 +1811,7 @@ const METAL_SPEC = {
   bronzeDark: { tex: 'bronze', tint: 'rgb(190,170,140)', paint: (g, P) => paintMetal(g, P, 0x8e6a36, 52), metal: 1, rough: 0.46 },
   // The Iliad's blades and spearheads are bronze: the 'iron' tiles are a blade's paler, brighter
   // alloy and its shadowed fittings (the names are the part builders', shared with the later ages).
-  iron: { paint: (g, P) => paintMetal(g, P, 0xd2a45c, 53), metal: 1, rough: 0.3 },
+  iron: { paint: (g, P) => paintMetal(g, P, 0xd8ac62, 53), metal: 0.75, rough: 0.32 },
   gold: { paint: (g, P) => paintMetal(g, P, 0xd9ab45, 54, false), metal: 1, rough: 0.28 },
   silver: { paint: (g, P) => paintMetal(g, P, 0xc8c8cc, 55, false), metal: 1, rough: 0.3 },
   scaleBronze: { tex: 'scale', paint: (g, P) => paintScale(g, P, 0xb08040, 56), metal: 1, rough: 0.48 },
@@ -1893,12 +1893,14 @@ function ormTile(spec, P2, mask, seed) {
   const out = makeCanvas(P2, P2);
   const g = out.getContext('2d');
   const r0 = Math.round(spec.rough * 255);
-  g.fillStyle = `rgb(255,${r0},255)`;
+  // spec.metal < 1 (a blade): some of the bronze's own colour shows whatever the sky mirrors
+  const m0 = Math.round((spec.metal ?? 1) * 255);
+  g.fillStyle = `rgb(255,${r0},${m0})`;
   g.fillRect(0, 0, P2, P2);
   const r = rng(seed);
   for (let i = 0; i < 40; i++) {
     const v = Math.max(0, Math.min(255, r0 + Math.round((r() - 0.5) * 70)));
-    g.fillStyle = `rgba(255,${v},255,0.35)`;
+    g.fillStyle = `rgba(255,${v},${m0},0.35)`;
     const x = r() * P2, y = r() * P2, s = P2 * (0.05 + r() * 0.2);
     g.beginPath();
     g.arc(x, y, s, 0, Math.PI * 2);

@@ -184,7 +184,7 @@ const BRONZE = [0.83, 0.60, 0.36];
 const BRONZE_DARK = [0.42, 0.28, 0.15];
 const PATINA = [0.30, 0.40, 0.30];
 // The Iliad's blades are bronze ("the pitiless bronze"): a paler, harder alloy than the fittings, kept bright.
-const BLADE = [0.83, 0.61, 0.38];
+const BLADE = [0.88, 0.67, 0.4];
 const ASH = [0.6, 0.45, 0.3]; // oiled ash
 
 // ---------------------------------------------------------------------------------------------
@@ -420,8 +420,10 @@ function bladePixel(P, i, u, v, n1, n2, fullerW, base) {
   const shade = 1 + 0.06 * n1 - 0.22 * fuller + 0.14 * edge;
   P.setAlb(i, base[0] * shade * 1.01, base[1] * shade, base[2] * shade * 0.98);
   P.hgt[i] = 0.35 * n2;
-  P.rough[i] = 0.3 + 0.06 * n1 + 0.1 * fuller - 0.06 * edge;
-  P.metal[i] = 1;
+  P.rough[i] = 0.32 + 0.06 * n1 + 0.1 * fuller - 0.08 * edge;
+  // not a pure mirror: under a blue sky that would turn the bronze to mud, so some of its own
+  // colour always shows in the sun
+  P.metal[i] = 0.72;
 }
 
 export function paintWeaponAtlas(width, seed = 23) {

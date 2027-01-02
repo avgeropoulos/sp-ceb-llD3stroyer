@@ -1,7 +1,8 @@
 // Graphics review: the same in-game shots in one view, for before/after pairs.
 // Usage: node iliad/tests/e2e/gfx-shots.mjs <outDir> <prefix> <first|third> [quality=medium] [scene ...]
-// Scenes: fight (chapter 6, a crowded fight), dusk (chapter 4, the duel with Ajax), moon (chapter 12,
-// the hut of Achilles), camp (chapter 7, the trench at dusk), close (a foe at sword's length, morning).
+// Scenes: portrait (three foes at sword's length), fight (chapter 6, a crowded fight), achilles
+// (chapter 8), close (one foe, morning), dusk (chapter 4's plain at dusk, Ajax), camp (chapter 7,
+// the camp at dusk), moon (chapter 12's moonlit camp, then chapter 5's night raid), chapters (all 12).
 // Prints draw calls, triangles and programs for each shot.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,6 +43,14 @@ const ring = (kinds, r0 = 2.6, frames = 50) =>
   }, [kinds, r0, frames]);
 
 const scenes = {
+  /** Every chapter's opening light, two foes in front: chapter-1 … chapter-12. */
+  async chapters() {
+    for (let day = 1; day <= 12; day++) {
+      await start(day, 0, 30);
+      await ring(['trojan', 'trojanLord'], 2.6, 16);
+      await shot(`chapter-${day}`);
+    }
+  },
   async portrait() {
     await start(3, 0, 30);
     await ev(() => {
@@ -57,13 +66,21 @@ const scenes = {
     await ring(['trojan', 'trojanLord', 'trojanShield', 'trojan', 'trojanSkirmisher', 'trojanArcher', 'trojan', 'trojanShield']);
     await shot('fight');
   },
+  async achilles() {
+    await start(8, 0, 30);
+    await ring(['hector', 'trojanLord'], 2.2, 14);
+    await shot('achilles');
+  },
   async close() {
     await start(3, 0, 30);
     await ring(['trojanLord'], 1.9);
     await shot('close');
   },
   async dusk() {
-    await start(4, 1, 30);
+    await start(4, 0, 30);
+    await ev(() => {
+      window.__game.scene({ base: 'coast', sets: ['plain'], time: 'dusk' });
+    });
     await ring(['ajax'], 2.4);
     await shot('dusk');
   },
@@ -73,9 +90,13 @@ const scenes = {
     await shot('camp');
   },
   async moon() {
-    await start(12, 1, 60);
+    await start(12, 0, 30);
+    await ev(() => {
+      window.__game.scene({ base: 'coast', sets: ['camp'], time: 'moonlit' });
+    });
+    await ring(['myrmidon', 'achilles'], 3, 20);
     await shot('moon');
-    await start(5, 1, 30);
+    await start(5, 0, 30);
     await ring(['thracian', 'rhesus', 'thracian'], 2.4);
     await shot('moonfight');
   },
