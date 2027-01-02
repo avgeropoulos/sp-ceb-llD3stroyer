@@ -583,10 +583,10 @@ function paintFace(g, P, kind) {
   blob(0, 0.09, 0.55, 0.035, [255, 226, 196], 0.13);
   blob(0, 0.022, 0.09, 0.022, [255, 226, 196], 0.12);
   for (const s of cyclops ? [] : [-1, 1]) {
-    blob(s * 0.36, 0.045, 0.24, 0.022, [72, 34, 24], 0.5);
+    blob(s * 0.36, 0.046, 0.27, 0.024, [62, 28, 20], 0.62);
     blob(s * 0.5, 0.008, 0.22, 0.016, [255, 218, 188], 0.12);
     blob(s * 0.85, 0.02, 0.4, 0.06, [92, 46, 32], 0.28);
-    blob(s * 0.6, -0.03, 0.22, 0.028, [86, 42, 28], 0.2);
+    blob(s * 0.6, -0.03, 0.24, 0.03, [86, 42, 28], 0.3);
   }
   if (female) for (const s of [-1, 1]) blob(s * 0.55, -0.006, 0.2, 0.02, [205, 96, 84], 0.2);
   if (old) {
@@ -643,7 +643,7 @@ function paintFace(g, P, kind) {
     }
     path(top);
     g.strokeStyle = persian || female ? 'rgba(10,6,4,0.95)' : 'rgba(34,18,10,0.85)';
-    g.lineWidth = Math.max(1, (persian ? 0.0024 : female ? 0.0028 : 0.0017) * PY);
+    g.lineWidth = Math.max(1, (persian ? 0.0026 : female ? 0.0028 : 0.0024) * PY);
     g.stroke();
     if (persian || female) {
       // kohl line out past the outer corner
@@ -666,8 +666,8 @@ function paintFace(g, P, kind) {
       const t = s * (0.12 + 0.52 * f + (r() - 0.5) * 0.02);
       const yb = 0.06 + (female ? 0.003 : 0) + 0.0095 * Math.pow(Math.sin(Math.min(1, f * 1.15) * Math.PI * 0.5 + f * 0.6), 0.8) - 0.006 * f;
       const w = (1 - 0.55 * f) * (persian ? 1.25 : female ? 0.45 : old ? 1.3 : 1);
-      g.strokeStyle = rgba(hair, 0.55 + r() * 0.35);
-      g.lineWidth = Math.max(1, 0.0011 * PY * (0.8 + r() * 0.6));
+      g.strokeStyle = rgba(hair, 0.65 + r() * 0.35);
+      g.lineWidth = Math.max(1, 0.0016 * PY * (0.8 + r() * 0.6));
       g.beginPath();
       g.moveTo(X(t), Y(yb - 0.0035 * w + (r() - 0.5) * 0.002));
       g.lineTo(X(t + s * (0.035 + r() * 0.02)), Y(yb + 0.0035 * w + (r() - 0.5) * 0.002));
@@ -679,11 +679,13 @@ function paintFace(g, P, kind) {
     blob(s * 0.16, -0.005, 0.06, 0.006, [60, 26, 18], 0.55);
     blob(s * 0.22, 0.004, 0.07, 0.012, [90, 44, 30], 0.25);
     path([[s * 0.21, -0.002], [s * 0.27, -0.022], [s * 0.28, -0.038]]);
-    g.strokeStyle = 'rgba(84,40,26,0.28)';
+    g.strokeStyle = 'rgba(84,40,26,0.34)';
     g.lineWidth = 0.004 * PY;
     g.stroke();
   }
-  blob(0, 0.006, 0.05, 0.008, [255, 228, 200], 0.16);
+  blob(0, 0.006, 0.05, 0.008, [255, 228, 200], 0.2);
+  // the shadow the nose throws on the upper lip
+  blob(0, -0.016, 0.2, 0.009, [70, 32, 22], 0.3);
   // mouth: upper lip in shade, fuller lower lip with a highlight
   const my = FACE.mouthY, mw = 0.24;
   const lip = (y0, h, col) => {
@@ -752,12 +754,15 @@ function paintFace(g, P, kind) {
       g.stroke();
     }
   }
+  // the beard's own form: lit on the chin, dark under the jaw
+  blob(0, -0.055, 0.3, 0.02, [255, 210, 160], 0.1);
+  blob(0, -0.078, 1.2, 0.02, [0, 0, 0], 0.32);
   // the lower lip shows through the beard; the chin tuft below it
   lip(my - 0.0005, -0.007, 'rgba(140,68,54,0.9)');
   for (let i = 0; i < 260; i++) {
     const t = (r() - 0.5) * 3.0, y = -0.02 - r() * 0.07;
     if (Math.abs(t) < mw * 1.1 && y > my - 0.012) continue;
-    g.strokeStyle = r() < 0.6 ? 'rgba(0,0,0,0.35)' : 'rgba(255,225,190,0.08)';
+    g.strokeStyle = r() < 0.55 ? 'rgba(0,0,0,0.35)' : 'rgba(255,215,170,0.16)';
     g.lineWidth = Math.max(1, 0.0012 * PY);
     const a = r() * 6.28;
     g.beginPath();
@@ -966,41 +971,79 @@ function paintLeopard(g, P, seed) {
 
 /**
  * Ox-hide with the hair on, as on Mycenaean shields (the Lion Hunt dagger, the Shaft Grave
- * frescoes): a pale ground blotched with dark patches, the hair combed one way.
+ * frescoes): a cream ground dappled with dark patches whose edges are ragged with hair, the hair
+ * combed one way. The tile is one whole shield face (u across, v up; the back shows it too), so
+ * it also carries what the flat slab can't: the hide darker toward the rim and soiled at the foot,
+ * lighter down the bulge of the middle, and the thong that stitches the layers inside the rim.
  */
 function paintOxhide(g, P, ground, patch, seed) {
-  noiseFill(g.canvas, ground, [14, 12, 10], 4, 3, seed);
-  const r = rng(seed + 3);
-  const [pr, pg, pb] = hex(patch);
-  g.save();
-  for (let i = 0; i < 7; i++) {
-    const cx = r() * P, cy = r() * P, R0 = P * (0.08 + r() * 0.13);
-    for (const dx of [-P, 0, P]) {
-      for (const dy of [-P, 0, P]) {
-        g.fillStyle = `rgba(${pr},${pg},${pb},0.92)`;
-        g.beginPath();
-        const n = 14;
-        for (let k = 0; k <= n; k++) {
-          const a = (k / n) * Math.PI * 2;
-          const rr = R0 * (0.86 + 0.12 * Math.sin(a * 2 + i) + 0.07 * Math.sin(a * 5 + i * 2.3));
-          const x = cx + dx + Math.cos(a) * rr * 1.3, y = cy + dy + Math.sin(a) * rr;
-          if (k === 0) g.moveTo(x, y);
-          else g.lineTo(x, y);
-        }
-        g.fill();
-      }
+  const img = g.createImageData(P, P);
+  const d = img.data;
+  const big = fbmTile(P, 3, 4, seed, 0.55); // the dapples
+  const rag = fbmTile(P, 28, 2, seed + 5); // their hairy edges
+  const mot = fbmTile(P, 7, 3, seed + 9); // soiling and the hide's own unevenness
+  const [gr, gg, gb] = hex(ground), [pr, pg, pb] = hex(patch);
+  const ss = (a, b, x) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  for (let y = 0; y < P; y++) {
+    const v = y / (P - 1);
+    for (let x = 0; x < P; x++) {
+      const i = y * P + x, u = x / (P - 1);
+      const k = ss(0.575, 0.61, big[i] + (rag[i] - 0.5) * 0.1);
+      const m = (mot[i] - 0.5) * 2;
+      // the ground yellows where it is soiled; a patch is never one flat colour
+      const gk = 0.93 + 0.1 * m, pk = 0.82 + 0.5 * (rag[i] - 0.5) + 0.16 * m;
+      let r = gr * gk + (pr * pk - gr * gk) * k;
+      let gc = gg * (gk - 0.015 * (1 - m)) + (pg * pk - gg * gk) * k;
+      let b = gb * (gk - 0.05 * (1 - m)) + (pb * pk - gb * gk) * k;
+      const e = Math.min(u, 1 - u, v, 1 - v);
+      const uu = 2 * u - 1;
+      const shade = (0.7 + 0.3 * ss(0, 0.09, e)) * (0.9 + 0.1 * (1 - uu * uu)) * (1 - 0.2 * ss(0.72, 1, v));
+      r *= shade;
+      gc *= shade * (1 - 0.03 * ss(0.72, 1, v));
+      b *= shade * (1 - 0.08 * ss(0.72, 1, v));
+      d[i * 4] = Math.max(0, Math.min(255, r));
+      d[i * 4 + 1] = Math.max(0, Math.min(255, gc));
+      d[i * 4 + 2] = Math.max(0, Math.min(255, b));
+      d[i * 4 + 3] = 255;
     }
   }
+  g.putImageData(img, 0, 0);
+  const r = rng(seed + 3);
+  g.save();
   // the hair: short strokes, all leaning one way
   g.lineWidth = Math.max(1, P / 256);
-  for (let i = 0; i < 1400; i++) {
-    const x = r() * P, y = r() * P, l = P * (0.008 + r() * 0.012);
-    g.strokeStyle = r() < 0.5 ? 'rgba(255,250,235,0.10)' : 'rgba(0,0,0,0.10)';
+  for (let i = 0; i < 2200; i++) {
+    const x = r() * P, y = r() * P, l = P * (0.01 + r() * 0.016);
+    g.strokeStyle = r() < 0.5 ? 'rgba(255,248,230,0.10)' : 'rgba(20,10,4,0.11)';
     g.beginPath();
     g.moveTo(x, y);
     g.lineTo(x + l * 0.3, y + l);
     g.stroke();
   }
+  // the thong that stitches the hides together, a hand's breadth inside the rim
+  const o = P * 0.075, w = P - o * 2, rad = P * 0.09;
+  const round = () => {
+    g.beginPath();
+    g.moveTo(o + rad, o);
+    g.arcTo(o + w, o, o + w, o + w, rad);
+    g.arcTo(o + w, o + w, o, o + w, rad);
+    g.arcTo(o, o + w, o, o, rad);
+    g.arcTo(o, o, o + w, o, rad);
+    g.closePath();
+  };
+  g.lineCap = 'butt';
+  g.strokeStyle = 'rgba(30,18,10,0.35)';
+  g.lineWidth = Math.max(2, P / 64);
+  round();
+  g.stroke();
+  g.setLineDash([P / 42, P / 64]);
+  g.strokeStyle = 'rgba(96,62,36,0.95)';
+  g.lineWidth = Math.max(1.5, P / 100);
+  round();
+  g.stroke();
   g.restore();
 }
 
@@ -1729,8 +1772,8 @@ const CLOTH_SPEC = {
   aegis: { paint: paintAegis },
   flowers: { paint: paintFlowers },
   rags: { paint: paintRags },
-  oxhide: { paint: (g, P) => paintOxhide(g, P, 0xe6dcc6, 0x231812, 84) },
-  oxhideRed: { paint: (g, P) => paintOxhide(g, P, 0xe2d4bc, 0x7a3a1e, 85) },
+  oxhide: { paint: (g, P) => paintOxhide(g, P, 0xdccfb2, 0x2a1c14, 84) },
+  oxhideRed: { paint: (g, P) => paintOxhide(g, P, 0xd8c8a8, 0x7c3c1f, 85) },
   mycKilt: { paint: paintMycKilt },
   hideTan: { tex: 'leather', paint: (g, P) => paintLeather(g, P, 0x9a6e44, 86) },
 };
@@ -1738,12 +1781,14 @@ const CLOTH_SPEC = {
 const METAL_SPEC = {
   bronze: { tex: 'bronze', paint: (g, P) => paintMetal(g, P, 0xb8873e, 51), metal: 1, rough: 0.34 },
   bronzeDark: { tex: 'bronze', tint: 'rgb(190,170,140)', paint: (g, P) => paintMetal(g, P, 0x8e6a36, 52), metal: 1, rough: 0.46 },
-  iron: { paint: (g, P) => paintMetal(g, P, 0x7a7a7c, 53), metal: 1, rough: 0.42 },
+  // The Iliad's blades and spearheads are bronze: the 'iron' tiles are a blade's paler, brighter
+  // alloy and its shadowed fittings (the names are the part builders', shared with the later ages).
+  iron: { paint: (g, P) => paintMetal(g, P, 0xd2a45c, 53), metal: 1, rough: 0.3 },
   gold: { paint: (g, P) => paintMetal(g, P, 0xd9ab45, 54, false), metal: 1, rough: 0.28 },
   silver: { paint: (g, P) => paintMetal(g, P, 0xc8c8cc, 55, false), metal: 1, rough: 0.3 },
   scaleBronze: { tex: 'scale', paint: (g, P) => paintScale(g, P, 0xb08040, 56), metal: 1, rough: 0.48 },
   scaleIron: { tex: 'scale', tint: 'rgb(150,150,155)', paint: (g, P) => paintScale(g, P, 0x808084, 57), metal: 1, rough: 0.52 },
-  ironDark: { paint: (g, P) => paintMetal(g, P, 0x4c4a48, 58), metal: 1, rough: 0.55 },
+  ironDark: { paint: (g, P) => paintMetal(g, P, 0x7a5a30, 58), metal: 1, rough: 0.5 },
   greave: { tex: 'bronze', paint: (g, P) => paintMetal(g, P, 0xb8873e, 59), metal: 1, rough: 0.33, deco: paintGreave },
   helmet: { tex: 'bronze', paint: (g, P) => paintMetal(g, P, 0xb8873e, 60), metal: 1, rough: 0.3, deco: paintHelmet },
   achillesShield: { paint: paintAchillesShield, metal: 1, rough: 0.3 },
