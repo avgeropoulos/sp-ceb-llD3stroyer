@@ -2526,7 +2526,13 @@ export function createStory(ctx) {
    * thrown spear: only one while he reels wounds him then); s he roars after a wound; m Diomedes gives ground.
    */
   const ARES = Object.freeze({ wounds: 3, blows: 4, gap: 0.5, guard: 1.6, reel: 2.4, back: 20 });
-  const ARES_HOW = 'Block late or bash him: he reels, then strike. Or cut from overhead';
+  /** How to open Ares, with the overhead cut named for the control in use. */
+  function aresHow() {
+    const pad = typeof document !== 'undefined' && document.documentElement.classList.contains('pad-active');
+    const c = ctx.settings && ctx.settings.control;
+    const how = pad ? 'right stick down and X' : c === 'motion' ? 'swing down' : c === 'buttons' ? 'the chop button' : 'swipe down';
+    return `Block late or bash him: he reels, then strike. Or cut from overhead (${how})`;
+  }
   // He fights harder after each wound: quicker blows, and more of them that no shield stops.
   const ARES_FURY = [null, { interval: [2.0, 2.8] }, { interval: [1.6, 2.3], unblockableEvery: 3 }];
 
@@ -2547,7 +2553,7 @@ export function createStory(ctx) {
     const back = [mid[0], 0, backZ]; // down the middle of the plain, where the ground is clear
     const men = men0 || diomedesMen(backZ + 2);
     men.advance(backZ + 2);
-    const z0 = p.pos.z - 16;
+    const z0 = Math.max(p.pos.z - 16, (b ? b.minZ : -60) + 6); // inside the plain, even from its far end
     const ares = enemy('ares', p.pos.x, z0, { name: 'Ares' });
     ares.protected = true;
     ares.woundGate = 2; // no man wounds him without a god's help
@@ -2587,7 +2593,9 @@ export function createStory(ctx) {
         }
       }
     });
-    yield reach(back, 2.6);
+    // His own line is a line, not a spot: anywhere across the plain at that depth will do (a thumb
+    // pulling the stick back seldom pulls it straight).
+    yield () => p.pos.z >= backZ - 1.5;
     fallen = true;
     // The Achaeans rally about him, and the Trojans hang back (5.784-792); Athena comes to his side.
     clearObjective();
@@ -2655,8 +2663,10 @@ export function createStory(ctx) {
     ares.woundGate = 1;
     ares.nextAttackAt = ares.chargeAt = gnow() + 2.5; // time to read what to do
     say('athenaCap');
+    const ARES_HOW = aresHow();
     objective('Wound Ares', { sub: ARES_HOW, progress: [0, ARES.wounds], marker: ares });
     let sub = ARES_HOW;
+    let waryUntil = -1; // the 'he guards against that' line stays up this long, so the two hints do not alternate
     const tell = (text) => {
       if (text === sub) return;
       sub = text;
@@ -2667,8 +2677,8 @@ export function createStory(ctx) {
       yield () => {
         reels = ares.state === 'stagger' || ares.state === 'knockdown';
         if (ares.woundGate === 3 && S.t >= guardUntil) ares.woundGate = 1;
-        const wary = ares.woundGate === 3;
-        tell(reels ? 'He reels: strike now!' : S.t - turnedAt < 2.5 ? (wary ? 'He guards against that now. Block late or bash him' : 'Turned aside! Bash him first, or cut from overhead') : ARES_HOW);
+        if (ares.woundGate === 3) waryUntil = S.t + 2.5;
+        tell(reels ? 'He reels: strike now!' : S.t < waryUntil ? 'He guards against that now. Block late or bash him' : S.t - turnedAt < 2.5 ? 'Turned aside! Block late or bash him first' : ARES_HOW);
         // Athena's word at his first opening, once nothing else is being said (a bark behind a line goes stale)
         if (reels && !cued && blows < need - 1 && voiceBusy <= VOICE_GAP && !voiceQ.length) {
           cued = true;

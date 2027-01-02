@@ -565,3 +565,16 @@ test('Pandarus\' arrow takes three tenths at most, on every difficulty', () => {
     assert.ok(Math.abs(r.player.hp - left) < 1e-9, `${difficulty}: ${r.player.hp}`);
   }
 });
+
+test('his own line is a line: backing off to one side of the plain still ends the retreat', () => {
+  const r = rig();
+  atAres(r);
+  const z0 = r.player.pos.z;
+  // drift to the edge while backing away, as a thumb that does not pull the stick straight does
+  r.player.pos.x = 8;
+  r.until(() => !/Give ground/.test(r.obj()), 30, () => {
+    r.player.pos.z += 0.12;
+  });
+  assert.ok(r.player.pos.z - z0 > 10, 'he had to give real ground');
+  assert.equal(r.player.pos.x, 8, 'far from the middle of the plain');
+});
