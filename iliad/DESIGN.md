@@ -1889,6 +1889,9 @@ createWorld(ctx) → {
   exponential fog for haze.
 * Static meshes are merged, with `matrixAutoUpdate = false`. Draw calls ≤ 35, and only props
   within 20 m cast shadows.
+* A preset may give the direct light its own place and colour (`key: { elev, az, color,
+  intensity }` in `world/sky.js`): the `moonlit` night is lit by a high, cold moon while its sun,
+  under the ridge, still colours the sky's edge. `world.sunDirection` is the key's direction.
 * setTimeOfDay and the volley shade must never change program-affecting state: light count,
   castShadow, fog type, or a material's map going between null and set.
 
@@ -1936,6 +1939,18 @@ export const CLIPS = {   // name → { strikeAt, duration (default s), layer:'fu
 * `mesh.frustumCulled = true`, with a fixed `boundingSphere = Sphere((0,0.9,0), 1.7)` that
   covers lying poses.
 * Budget per Visual: ≤ 2 draw calls and ≤ 2,500 triangles (≤ 1,200 on low).
+* The look beyond the scene lights is in the two shared materials' one shader patch
+  (`characters/atlas.js` `bloodCompile`), at no extra draw call, program or texture:
+  * a rim: the sky's light on edges turned from the eye, strongest on edges that face up. Its
+    colour is one shared uniform (`gfx/look.js` `LOOK.rim`) that `world.setTimeOfDay` writes from
+    the hour's sky, fill and sun; nothing writes it per frame.
+  * the ground's shade on shins and hems, from the bind-space height (skinned meshes only).
+* What the few quads of a garment or a shield can't model is painted into its tile: folds that
+  deepen toward the hem (`paintFolds`), and on the ox-hide tile, which is one whole shield face,
+  the darker rim, the soiled foot and the stitching thong (`paintOxhide`).
+* The Iliad's blades and spearheads are bronze. Their tiles ('iron', 'ironDark': the part
+  builders' names) are a blade's paler alloy at metalness 0.75, so a blade keeps its colour when
+  the sky it mirrors is blue or black; the first-person blade (`viewmodel/paint.js`) does the same.
 
 Historical kit:
 * **Spartan**:
