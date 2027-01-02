@@ -141,7 +141,8 @@ function tri(out, a, b, c, flip) {
 /**
  * A thick sheet: fn(u, v, out) fills out = [x, y, z] for u, v in 0..1 (the outer surface).
  * The inner surface is offset by `thick` against the outer normal. Edges are closed with
- * flat strips. The outer normal is d/du × d/dv (flip to reverse). Both faces map the full tile.
+ * flat strips. The outer normal is d/du × d/dv (flip to reverse). Both faces map the full tile
+ * (o.uv(u, v) → [u, v] remaps the outer face's, for a sheet whose rows are not evenly spaced).
  */
 export function slab(fn, nu, nv, thick, o = {}) {
   const out = part();
@@ -168,6 +169,7 @@ export function slab(fn, nu, nv, thick, o = {}) {
     }
   }
   const back = o.backUv || ((u, v) => [u, v]);
+  const front = o.uv || null;
   // outer then inner
   for (let side = 0; side < 2; side++) {
     const base = out.p.length / 3;
@@ -178,7 +180,10 @@ export function slab(fn, nu, nv, thick, o = {}) {
         if (side === 0) {
           out.p.push(s[0], s[1], s[2]);
           out.n.push(n[0], n[1], n[2]);
-          out.uv.push(i / nu, j / nv);
+          if (front) {
+            const uv = front(i / nu, j / nv);
+            out.uv.push(uv[0], uv[1]);
+          } else out.uv.push(i / nu, j / nv);
         } else {
           out.p.push(s[0] - n[0] * thick, s[1] - n[1] * thick, s[2] - n[2] * thick);
           out.n.push(-n[0], -n[1], -n[2]);

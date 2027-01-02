@@ -755,9 +755,21 @@ function bodyShield(c, shape, tile = 'oxhide', o = {}) {
   };
   // on high a column falls on the spine and a row on the waist of the figure-eight
   const nu = lo ? 3 : 4, nv = lo ? 4 : 10;
+  // The rows stand where the outline turns: close together round the arch of the tower and the
+  // ends of the lobes, far apart down the straight sides. Evenly spaced, the same rows cut the
+  // arch into two flats and the lobes into points. The hide keeps its even spread (rowUv).
+  const ROWS = lo
+    ? { tower: [-1, -0.3, 0.5, 0.86, 1], eight: [-1, -0.62, 0, 0.62, 1], vase: [-1, -0.62, 0, 0.62, 1] }[shape]
+    : {
+      tower: [-1, -0.97, -0.6, -0.2, 0.2, 0.55, 0.72, 0.84, 0.93, 0.98, 1],
+      eight: [-1, -0.93, -0.75, -0.45, -0.2, 0, 0.2, 0.45, 0.75, 0.93, 1],
+      vase: [-1, -0.95, -0.82, -0.6, -0.3, 0, 0.3, 0.6, 0.82, 0.95, 1],
+    }[shape];
+  const rowY = (v) => (ROWS ? ROWS[Math.round(v * nv)] : (v - 0.5) * 2);
+  const rowUv = (u, v) => [u, (rowY(v) + 1) / 2];
   const sh = slab(
     (u, v, out) => {
-      const yy = (v - 0.5) * 2;
+      const yy = rowY(v);
       const w = halfW(yy);
       const x = (u - 0.5) * 2 * w;
       out[0] = x;
@@ -766,7 +778,7 @@ function bodyShield(c, shape, tile = 'oxhide', o = {}) {
     },
     nu, nv, 0.02,
     // on high the leather rim covers the edge
-    { backUv: (u, v) => [u, v], edgeUv: [0, 0, 0.1, 1], noEdges: !lo },
+    { uv: rowUv, backUv: rowUv, edgeUv: [0, 0, 0.1, 1], noEdges: !lo },
   );
   add(sh, tile, B.itemL, M0);
   if (!lo) {
@@ -775,7 +787,7 @@ function bodyShield(c, shape, tile = 'oxhide', o = {}) {
     const pts = [];
     const n = nv;
     for (let i = 0; i <= n; i++) {
-      const yy = 1 - (2 * i) / n;
+      const yy = rowY(1 - i / n);
       const y = yy * (H / 2) + dy;
       const x = halfW(yy);
       pts.push([x, y, surf(x, y) - 0.012]);
